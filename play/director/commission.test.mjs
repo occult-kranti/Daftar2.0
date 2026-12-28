@@ -7,6 +7,7 @@ test('private preapproved assignment is immutable, delivered without a client, a
   t.after(() => DB.close());
   const id = () => crypto.randomUUID();
   const order = {
+    issuedAt: Date.now(),
     company: id(),
     project: id(),
     id: id(),
@@ -93,6 +94,15 @@ test('private preapproved assignment is immutable, delivered without a client, a
     (await caller('receipt', { ...data, sha: 'b'.repeat(40) })).status,
     409,
   );
+  env.DAFTAR_ORDER = JSON.stringify({
+    ...order,
+    issuedAt: Date.now() - 3600000,
+  });
+  assert.equal((await caller('delivery', data)).status, 403);
+  assert.equal((await caller('dispatch', data)).status, 403);
+  delete order.issuedAt;
+  env.DAFTAR_ORDER = JSON.stringify(order);
+  assert.equal((await caller('delivery', data)).status, 403);
   delete env.DAFTAR_ORDER;
   assert.equal((await caller('delivery', data)).status, 403);
   assert.equal(

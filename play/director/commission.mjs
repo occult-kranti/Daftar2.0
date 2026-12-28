@@ -24,6 +24,16 @@ export async function commission(env, op, data, config, wake) {
   const db = env.DB;
   must(env.DAFTAR_ORDER && env.DAFTAR_INBOX, 'No assignment configured.', 403);
   const order = JSON.parse(env.DAFTAR_ORDER);
+  // Require a short validity window even when the host takes time to
+  // propagate secret removals to already-warm instances.
+  const now = Date.now();
+  must(
+    Number.isSafeInteger(order.issuedAt) &&
+      order.issuedAt <= now &&
+      now - order.issuedAt < 3600000,
+    'Assignment closed.',
+    403,
+  );
   const { company, project, id, token, repo, branch } = order;
   must(
     typeof token === 'string' &&
@@ -45,7 +55,6 @@ export async function commission(env, op, data, config, wake) {
   );
   if (op === 'dispatch') {
     // Atomic creation and deterministic mission ID make a replay harmless.
-    const now = Date.now();
     await db.batch([
       sql(
         db,
