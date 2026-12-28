@@ -29,6 +29,7 @@ function phaseOf(job){
  return 'Phase '+(1+Math.floor(pass/rounds))+' · Round '+(1+pass%rounds)
 }
 export function Director({Face,headers,request,close,update,localPanel}){
+ const atlas=document.body.dataset.office==='atlas'
  const followed=useRef(),modal=useRef(),chatEnd=useRef(),lock=useRef(false),seq=useRef(0),advancing=useRef(false)
  const [home,setHome]=useState(null),[pid,select]=useState(rememberedOffice),[tab,show]=useState('Chat'),[error,warn]=useState(''),[busy,wait]=useState(false)
  const [board,openBoard]=useState(null),[walk,campus]=useState(false),[messages,log]=useState([]),[text,write]=useState(''),[reply,answer]=useState(''),[model,choose]=useState('office'),[listen,allow]=useState(false)
@@ -81,13 +82,20 @@ export function Director({Face,headers,request,close,update,localPanel}){
  useEffect(()=>{
   if(!request){resetSharing();repo(null);modal.current?.close();allow(false);consent(false);grant(false);campus(false);openBoard(null);return}
   if(request.switchProject){switchTo(request.switchProject);close();return}
-  nav(request.tab||'Chat')
-  if(request.agent&&request.agent!=='donna')pickTeam([request.agent,request.agent==='arthur'?'daisy':'arthur'])
-  if(request.prefill)openAssign(request.prefill)
+  const agent=request.agent||(atlas&&request.person)
+  const prompt=request.prefill??(atlas?request.brief:undefined)
+  nav(request.tab||(atlas&&agent?'Assign':'Chat'))
+  if(agent&&agent!=='donna'&&personnel.some(p=>p.id===agent))pickTeam([agent,agent==='arthur'?'daisy':'arthur'])
+  if(atlas&&agent==='donna')pickTeam(['daisy','arthur'])
+  if(atlas&&typeof prompt==='string')openAssign(prompt.slice(0,4000))
+  else if(!atlas&&request.prefill)openAssign(request.prefill)
   if(request.gitBranch)changeBranch(request.gitBranch)
-  if(request.jobId)view(request.jobId)
+  if(request.jobId){
+   if(atlas)nav('Runs')
+   view(request.jobId)
+  }
   modal.current?.showModal()
-  if(request.campus)campus(true)
+  if(request.campus){if(atlas)nav('Projects');else campus(true)}
   if(request.board)openBoard(request.board)
  },[request])
  useEffect(()=>{
@@ -114,7 +122,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
   const node=modal.current
   if(tab==='Chat'&&matchMedia('(pointer:fine)').matches)node.querySelector('.dd-input textarea')?.focus()
   else if(!node.contains(document.activeElement))
-    node.querySelector('.dd-tabs button[aria-pressed=true], [aria-label="Return to office"]')?.focus({preventScroll:true})
+    node.querySelector('.dd-tabs button[aria-pressed=true], .dd-top button:last-child')?.focus({preventScroll:true})
  },[opened,current?.projectId,tab])
  useEffect(()=>{consent(false);grant(false)},[brief,provider,team,phases,rounds,goals,format,notes,pid,preview,shareGit,branch])
  // While a manager is present, a long-lived request also services the durable queue.
@@ -137,14 +145,14 @@ export function Director({Face,headers,request,close,update,localPanel}){
   nav('Runs');view(row.id)
  }
  function devicePanel(){
-   localPanel({brief:brief||text,agents:team.length>=2?team:['daisy','arthur'],phases:report?1:phases,rounds:report?1:rounds,format:/^[a-z0-9]{1,12}$/.test(format)?format:'md',goals:report?[]:goals.slice(0,phases)})
+   localPanel({brief:brief||text,agents:atlas&&report&&(request?.person||request?.agent)==='donna'?[]:team.length>=2?team:['daisy','arthur'],phases:report?1:phases,rounds:report?1:rounds,format:/^[a-z0-9]{1,12}$/.test(format)?format:'md',goals:report?[]:goals.slice(0,phases)})
  }
  function openAssign(value){draft(value);nav('Assign');if(providers.length&&report)assign(mix?'mixed':providers[0])}
  async function send(raw){
   const q=raw.trim()
   if(!q||busy)return false
   let m
-  if(/^(?:visit campus|campus|show companies)[.!]?$/i.test(q)){campus(true);write('');return true}
+  if(/^(?:visit campus|campus|show companies)[.!]?$/i.test(q)){if(atlas)nav('Projects');else campus(true);write('');return true}
   if((m=q.match(/^(?:new|create|add) (?:a )?project (.+?)[.!]?$/i))){companyForm('project',{title:m[1]});write('');return true}
   if((m=q.match(/^(?:new|create|add) (?:a )?company (.+?)(?: (?:led by|with CEO) (.+?))?[.!]?$/i))){companyForm('company',{name:m[1],ceo:m[2]});write('');return true}
   if((m=q.match(/^(?:visit|switch to|go to) (.+?)[.!]?$/i))){
@@ -196,16 +204,16 @@ export function Director({Face,headers,request,close,update,localPanel}){
      modal.current.querySelectorAll('.dd-tabs button')[i].focus()
    }
  }} aria-label="Donna headquarters" onCancel={e=>{e.preventDefault();close()}}>
-  <div className="dd-top"><Face i={6} size={46}/><div><small>HEAD OF OPERATIONS</small><strong>Donna</strong></div><button className="dd-campus-btn" disabled={!current||busy} onClick={()=>campus(true)}><Map/> Campus</button><button onClick={close} aria-label="Return to office"><X/></button></div>
+  <div className="dd-top"><Face i={6} size={46}/><div><small>HEAD OF OPERATIONS</small><strong>Donna</strong></div>{!atlas&&<button className="dd-campus-btn" disabled={!current||busy} onClick={()=>campus(true)}><Map/> Campus</button>}<button onClick={close} aria-label={atlas?'Back to canvas':'Return to office'}><X/></button></div>
   <div className="dd-layout">
    <div className="dd-menu">
     {current&&<><label>Active project<select aria-label="Active project" disabled={busy} value={current.projectId} onChange={e=>navigate(e.target.value)}>{catalog.map(p=><option key={p.projectId} value={p.projectId}>{p.name} / {p.title}</option>)}</select></label><div className="dd-ceo">{current.name} · CEO {current.ceo}</div></>}
-    <div className="dd-tabs" role="group" aria-label="Office sections">{tabs.map(([t,Icon],i)=><button key={t} title={t+' · Alt+'+(i+1)} aria-pressed={tab===t} disabled={busy} onClick={()=>nav(t)}><Icon/>{t}{t==='Runs'&&active.length>0&&<b>{active.length}</b>}</button>)}</div>
+    <div className="dd-tabs" role="group" aria-label={atlas?'Project sections':'Office sections'}>{tabs.map(([t,Icon],i)=><button key={t} title={t+' · Alt+'+(i+1)} aria-pressed={tab===t} disabled={busy} onClick={()=>nav(t)}><Icon/>{t}{t==='Runs'&&active.length>0&&<b>{active.length}</b>}</button>)}</div>
     <div className="dd-footnote"><Timer/> 2 minutes per turn<br/>{__PORTABLE__?'Project queue · Cloud':'Project queue · Local'}<br/>{config.limit?config.used+' / '+config.limit+' paid calls today':'Paid calls disabled'}</div>
    </div>
    <div className={'dd-main '+(tab==='Chat'?'dd-chat':'')} data-tab={tab} key={tab+pid}>
     {error&&<p role="alert">{error}</p>}
-    {!current?<p>{error?<button onClick={()=>act(refresh)}>Reconnect</button>:'Opening your office…'}</p>:<>
+    {!current?<p>{error?<button onClick={()=>act(refresh)}>Reconnect</button>:atlas?'Opening your project…':'Opening your office…'}</p>:<>
     {tab==='Account'&&config.account&&opened&&<Account account={config.account} used={config.used} current={current} api={api} act={act} busy={busy}
       refresh={refresh} onChange={()=>{resetSharing();repo(null);allow(false);grant(false);consent(false)}}
       onRestore={id=>navigate(id,'Boards')} onFree={()=>{choose('device');allow(false);nav('Chat')}}/>}
@@ -280,6 +288,6 @@ export function Director({Face,headers,request,close,update,localPanel}){
   </div>
  </dialog>
  {board&&current&&<CloudBoard employee={board} projectId={current.projectId} request={api} onClose={()=>{openBoard(null);if(request?.board)close()}}/>}
- {walk&&current&&<Campus companies={companies} activeId={current.id} Face={Face} onVisit={id=>{const next=catalog.find(c=>c.id===id);if(next)switchTo(next.projectId);campus(false);close()}} onClose={()=>{campus(false);if(request?.campus)close()}}/>}
+ {!atlas&&walk&&current&&<Campus companies={companies} activeId={current.id} Face={Face} onVisit={id=>{const next=catalog.find(c=>c.id===id);if(next)switchTo(next.projectId);campus(false);close()}} onClose={()=>{campus(false);if(request?.campus)close()}}/>}
  </>,document.body)
 }

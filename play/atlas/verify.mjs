@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-export async function verify(browser, origin, setIdentity) {
+export async function verify(browser, origin, setIdentity, attach) {
   const screens = process.env.SHOTS;
   if (screens) await mkdir(screens, { recursive: true });
   for (const [id, width, height] of [
@@ -11,14 +11,18 @@ export async function verify(browser, origin, setIdentity) {
     ['', 320, 619],
   ]) {
     setIdentity(id);
-    const p = await browser.newPage({ viewport: { width, height } }),
+    const p = await browser.newPage({
+        viewport: { width, height },
+        hasTouch: width < 600,
+      }),
       failures = [];
     p.on('pageerror', (e) => {
       console.log('Page exception', e.message.slice(0, 140));
       failures.push(e.message);
     });
     p.setDefaultTimeout(5500);
-    const root = origin + (id ? '/' : '/guest') + '?theme=atlas';
+    const root = origin + '/?theme=atlas';
+    if (attach) await attach(p);
     const shot = async (name) => {
       if (screens) await p.waitForTimeout(160);
       if (screens)
@@ -29,123 +33,173 @@ export async function verify(browser, origin, setIdentity) {
     };
     const button = (name) => p.getByRole('button', { name, exact: true });
     const wait = async () => {
-      await p.locator('.bp-world[style]').waitFor();
-      if (id)
-        await p
-          .getByRole('button', { name: 'Account and connections' })
-          .waitFor();
+      await p.locator('.ac-world[style]').waitFor({ state: 'attached' });
       await p.evaluate(() => document.fonts.ready);
+      await p
+        .getByRole('button', { name: 'Note', exact: true, disabled: false })
+        .waitFor();
     };
+    const overflow = () =>
+      p.evaluate(() =>
+        [...document.querySelectorAll('.ac-bar,.dd-main,.dd-room,.ds-body')]
+          .filter(
+            (el) =>
+              el.clientWidth &&
+              (el.getBoundingClientRect().left < -0.5 ||
+                el.getBoundingClientRect().right > innerWidth + 0.5 ||
+                el.scrollWidth > el.clientWidth + 2),
+          )
+          .map((el) => el.className),
+      );
     await p.goto(root);
     await wait();
-    await shot('plan');
-    assert.ok(
-      await p.evaluate(
-        () =>
-          document.querySelector('.bp-paper').clientWidth ===
-          document.querySelector('.bp-root').clientWidth,
-      ),
+    await p.locator('.ac-guide,.ac-task').first().waitFor();
+    assert.equal(
+      await p.locator('.bp-player, .bp-world, img.floor, .at-rail').count(),
+      0,
     );
-    if (width === 1440) {
-      const player = p.locator('.bp-player');
-      const start = await player.getAttribute('transform');
-      await p.keyboard.down('d');
-      await p.waitForTimeout(160);
-      await p.keyboard.up('d');
-      assert.notEqual(await player.getAttribute('transform'), start);
-      await p.locator('.bp-staff[data-person=daisy]').click();
-      await button('Close inspector').click();
-      await button('Fit whole office · F').click();
-      await p.waitForTimeout(255);
-    }
-    const overflow = async () =>
-      await p.evaluate(() =>
-        [
-          ...document.querySelectorAll(
-            '.at-top,.at-head,.at-status,.at-mobilebar,.dd-main,.dd-room',
-          ),
-        ]
-          .filter((n) => n.clientWidth && n.scrollWidth > n.clientWidth + 1)
-          .map((e) => [e.className, e.scrollWidth - e.clientWidth]),
-      );
-    console.log(
-      id || 'guest',
-      width,
-      'overflow',
-      await overflow(),
-      'JS KiB',
-      await p.evaluate(() =>
-        Math.round(
-          performance
-            .getEntriesByType('resource')
-            .filter((r) => r.name.endsWith('.js'))
-            .reduce((s, r) => s + r.encodedBodySize, 0) / 1024,
-        ),
-      ),
-    );
+    await shot('empty');
     assert.deepEqual(await overflow(), []);
+    const world = p.locator('.ac-world');
     if (width === 1440) {
-      const stats = await p.evaluate(async () => {
-        const el = document.querySelector('.bp-root'),
-          frames = [],
-          world = el.querySelector('.bp-world');
-        const start = world.style.transform;
-        let prev;
-        for (let i = 0; i < 49; i++) {
-          const now = await new Promise(requestAnimationFrame);
-          if (i > 0) frames.push(now - prev);
-          prev = now;
-          el.dispatchEvent(
-            new WheelEvent('wheel', {
-              deltaY: i < 24 ? -5 : 5,
-              clientX: 600,
-              clientY: 400,
-              bubbles: true,
-              cancelable: true,
-            }),
-          );
-        }
-        return {
-          moving: world.style.transform !== start,
-          p50: frames.sort((a, b) => a - b)[23],
-          p95: frames[45],
-          fps: Math.round(48000 / frames.reduce((a, b) => a + b)),
-        };
-      });
-      assert.ok(stats.moving);
-      console.log('48-frame wheel test', stats);
-      await button('Fit whole office · F').click();
-      await p.waitForTimeout(275);
-    }
-    await button('Place a board pin · N').click();
-    const svg = p.locator('.bp-root');
-    await svg.click({ position: { x: 50, y: 74 } });
-    const content = 'Floor note for test ' + width;
-    await p.getByLabel('Floor note', { exact: true }).fill(content);
-    await button('Save pin').click();
-    await p.locator('.at-pin').first().waitFor();
+      const before = await world.getAttribute('style');
+      await p.mouse.move(320, 300);
+      await p.mouse.down();
+      await p.mouse.move(400, 380, { steps: 4 });
+      await p.mouse.up();
+      assert.notEqual(await world.getAttribute('style'), before);
+      await button('Zoom in').click();
+      assert.equal(await button('Reset zoom').innerText(), '125%');
+      await button('Fit canvas').click();
+      await p.mouse.dblclick(320, 306);
+    } else if (width < 600) await button('Note').tap();
+    else await button('Note').click();
+    const content = 'Review the release checklist ' + width;
+    const text = p.getByLabel('Note text', { exact: true });
+    await text.fill(content);
+    await button('Save').click();
+    const note = p.locator('.ac-note').first();
+    await note.waitFor();
+    await p.waitForTimeout(160);
+    const start = await note.boundingBox();
+    const from = await note.getAttribute('style');
+    await p.mouse.move(start.x + 110, start.y + 52);
+    await p.mouse.down();
+    await p.mouse.move(start.x + 120, start.y + 114, { steps: 6 });
+    await p.mouse.up();
+    await p.waitForFunction(() => !document.querySelector('.ac-note').disabled);
+    assert.notEqual(await note.getAttribute('style'), from);
+    const moved = await note.getAttribute('style');
+    assert.equal(await p.locator('.ac-editor').count(), 0);
     await p.reload();
     await wait();
-    await p.locator('.at-pin').first().click();
+    await note.waitFor();
+    assert.equal(await note.getAttribute('style'), moved);
+    await note.click();
+    assert.equal(await text.inputValue(), content);
+    await button('Use as task').click();
+    await p
+      .getByLabel(id === 'boss' ? 'Brief' : 'Team brief', { exact: true })
+      .waitFor();
     assert.equal(
-      await p.getByLabel('Floor note', { exact: true }).inputValue(),
+      await p
+        .getByLabel(id === 'boss' ? 'Brief' : 'Team brief', { exact: true })
+        .inputValue(),
       content,
     );
-    if (width === 1440) {
-      await button('Use as brief').click();
-      assert.equal(
-        await p.getByLabel('Brief', { exact: true }).inputValue(),
-        content,
-      );
-      await button('Return to office').click();
+    await button('Back to canvas').click();
+    if (id && width === 1440) {
+      await button('New task').click();
+      await p.getByLabel('Execution', { exact: true }).selectOption('report');
+      await button('Queue report').click();
+      await p.getByRole('heading', { name: 'Project status report' }).waitFor();
+      await button('Back to canvas').click();
+      await p.reload();
+      await wait();
+      const run = p.locator('.ac-task').first();
+      await run.waitFor();
+      await p.getByText('Open result', { exact: true }).waitFor();
+      await button('Fit canvas').click();
+      await shot('work');
+      await run.click();
+      await p.getByRole('heading', { name: 'Project status report' }).waitFor();
+      await button('Back to canvas').click();
+      await button('New task').click();
+      await p.getByLabel('Execution', { exact: true }).selectOption('openai');
+      await button('Back to canvas').click();
     }
-    await button('Remove pin').click();
-    await p.locator('.at-pin').waitFor({ state: 'detached' });
-    if (width < 811) await button('Office menu').click();
-    await p.locator('.at-person').first().click();
-    await shot('detail');
-    await p.locator('.at-detail').getByText('Assign task').click();
+    if (!id) {
+      await p.evaluate(async () => {
+        const db = await new Promise((resolve, reject) => {
+          const r = indexedDB.open('daftar-studio', 1);
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = reject;
+        });
+        await new Promise((resolve, reject) => {
+          const t = db.transaction('runs', 'readwrite');
+          for (const project of [null, 'another-project']) {
+            t.objectStore('runs').put({
+              id: 'saved-' + project,
+              project,
+              status: 'Delivered',
+              time: Date.now(),
+              brief: 'Draft the launch email',
+              events: [],
+              format: 'md',
+              agents: [],
+              phases: 1,
+              rounds: 1,
+              total: 1,
+              text: 'Saved example for the canvas test.',
+            });
+          }
+          t.oncomplete = resolve;
+          t.onerror = reject;
+        });
+        db.close();
+      });
+      await p.reload();
+      await wait();
+      const card = p.locator('.ac-task');
+      await card.first().waitFor();
+      assert.equal(await card.count(), 1);
+      await button('Fit canvas').click();
+      await shot('work');
+      const rect = await card.boundingBox();
+      assert.ok(rect.width > 210, 'Readable portrait fit');
+      const before = await card.getAttribute('style');
+      await p.mouse.move(rect.x + 64, rect.y + 32);
+      await p.mouse.down();
+      await p.mouse.move(rect.x + 77, rect.y + 50, { steps: 5 });
+      await p.mouse.up();
+      const movedJob = await card.getAttribute('style');
+      assert.notEqual(before, movedJob);
+      await p.reload();
+      await wait();
+      await card.waitFor();
+      assert.equal(await card.getAttribute('style'), movedJob);
+      await card.click();
+      await p
+        .getByText('Saved example for the canvas test.', { exact: true })
+        .waitFor();
+      await button('Back to canvas').click();
+    }
+    await note.click();
+    await button('Delete note').click();
+    await note.waitFor({ state: 'detached' });
+    await button('New task').click();
+    console.log(
+      width,
+      id || 'guest',
+      'PASS canvas, note drag, persistence, handoff, task opening',
+    );
     if (id) {
+      if (id === 'bob') {
+        await p.getByLabel('Team brief', { exact: true }).waitFor();
+        await button('Back to canvas').click();
+        await button('Talk to Donna').click();
+        await p.locator('.dd-tabs').getByText('Assign').click();
+      }
       await p.getByRole('heading', { name: 'Assign to Donna' }).waitFor();
       if (id === 'boss') {
         assert.equal(
@@ -249,6 +303,7 @@ export async function verify(browser, origin, setIdentity) {
     if (width === 1440) {
       await p.goto(root);
       await wait();
+      await p.locator('.ac-menu summary').click();
       await button('Switch to Classic').click();
       await button('Switch to Engineer Atlas').waitFor();
       assert.equal(await p.locator('#map canvas').count(), 1);

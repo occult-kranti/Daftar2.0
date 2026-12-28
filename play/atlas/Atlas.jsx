@@ -1,41 +1,31 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowRight,
-  ArrowUpRight,
-  Box,
-  DraftingCompass,
-  Armchair,
-  Building2,
-  Check,
-  Timer,
-  CircleAlert,
-  BriefcaseBusiness,
-  ChevronDown,
-  ChevronRight,
-  ClipboardList,
-  Cloud,
-  Crosshair,
-  FileInput,
-  Fullscreen,
-  Hand,
-  HardDrive,
-  Layers,
-  Menu,
-  Minus,
-  MousePointer2,
-  Network,
-  PanelsTopLeft,
-  Pin,
   Plus,
-  Settings2,
-  Trash2,
-  Users,
+  Minus,
+  Maximize,
+  StickyNote,
+  MessageCircle,
+  History,
+  ChevronDown,
   X,
+  Trash2,
+  ArrowUpRight,
+  Menu,
+  Settings2,
+  PanelsTopLeft,
+  FileInput,
+  Folder,
+  Grid2X2,
+  Check,
+  ArrowRight,
 } from 'lucide-react';
-import { Plan } from './Plan.jsx';
-import { Face } from './Portrait.jsx';
-import { directory } from '../v2/directory.js';
 import { Director, hasDirector } from '../director/Director.jsx';
 import { directorRequest } from '../director/client.js';
 import { amend, getNotes } from '../director/notes.js';
@@ -43,740 +33,604 @@ import { watchBoard } from '../studio/board.js';
 import { Studio } from '../studio/Studio.jsx';
 import { headers } from '../sync/client.js';
 import { changeTheme } from '../themes.js';
+import { mountCanvas } from './camera.js';
+import {
+  arrange,
+  positions,
+  jobKey,
+  freeSlots,
+  width,
+  height,
+  progress,
+} from './layout.js';
 import './atlas.css';
 import './atlas-panels.css';
 
-const staff = directory.map(([role, name], i) => ({
-  name,
-  id: name.toLowerCase(),
-  i: i === 5 ? 6 : i,
-  role,
-}));
+const guest = !!document.querySelector('meta[name="daftar-guest"]');
 const api = hasDirector
   ? (op, params) => directorRequest(headers, op, params)
   : null;
-const guest = !!document.querySelector('meta[name="daftar-guest"]');
-const work = ['queued', 'running', 'waiting', 'delivering'];
-const problem = ['blocked', 'review'];
-const assignment = (j) =>
-  typeof j.agents === 'string' ? JSON.parse(j.agents) : j.agents || [];
-const pinPrefix = '[Atlas] ';
-const floorPins = (b) =>
-  b.items.filter((i) => i.kind === 'note' && i.text.startsWith(pinPrefix));
-function inspect(p, jobs, device) {
-  const related = jobs.filter(
-    (j) => p.id === 'donna' || assignment(j).includes(p.id),
-  );
-  const attention = related.find((j) => problem.includes(j.state));
-  const active = related.find((j) => work.includes(j.state));
-  const last = related.find((j) => j.state === 'done');
-  const state = attention
-    ? 'blocked'
-    : active || device?.active.includes(p.id)
-      ? 'working'
-      : last
-        ? 'done'
-        : 'idle';
-  return { ...p, state, job: attention || active || last };
-}
-function IconButton({ title, icon: Icon, children, ...props }) {
+const prefix = '[Atlas] ';
+const notesOf = (board) =>
+  board.items.filter((n) => n.kind === 'note' && n.text.startsWith(prefix));
+const url = '/signin-with-chatgpt?returnTo=%2F%3Ftheme%3Datlas';
+const linked = () =>
+  hasDirector && /^#run=[0-9a-f-]{36}$/.test(location.hash)
+    ? { tab: 'Runs', linkedRun: location.hash.slice(5) }
+    : null;
+function Face({ i = 6, size = 36 }) {
   return (
-    <button aria-label={title} title={title} {...props}>
-      <Icon />
-      {children}
+    <span
+      className="at-initial"
+      aria-hidden="true"
+      style={{ width: size, height: size }}
+    >
+      {'DAHINMD'[i]}
+    </span>
+  );
+}
+
+function Task({ job, point, onOpen }) {
+  const { label, cursor, total, percent } = progress(job);
+  const reason =
+    ['blocked', 'review', 'failed'].includes(job.state) && job.issue;
+  return (
+    <button
+      className="ac-card ac-task"
+      data-state={job.state}
+      data-card={jobKey(job)}
+      style={{ left: point.x, top: point.y }}
+      onClick={onOpen}
+    >
+      <span className="ac-line">
+        <span className="ac-state">{label}</span>
+        <small>{job.device ? 'Device' : job.provider}</small>
+      </span>
+      <b>{job.brief || 'Untitled task'}</b>
+      <span className="ac-line ac-meta">
+        <span>
+          {reason ||
+            (job.state === 'done'
+              ? 'Open result'
+              : total
+                ? cursor + ' / ' + total + ' turns'
+                : 'Open task')}
+        </span>
+        <ArrowUpRight />
+      </span>
+      {total > 0 && job.state !== 'done' && (
+        <progress aria-label="Task progress" value={percent} max={100} />
+      )}
     </button>
   );
 }
-function Mark() {
+function Editor({ draft, change, save, close, saving, issue, assign }) {
+  const ref = useRef();
+  useLayoutEffect(() => {
+    const node = ref.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  const ready = !!draft.text.trim() && !saving;
   return (
-    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" className="at-mark">
-      <path
-        d="M5 4H21L35 13V27L21 36H5Z"
-        stroke="currentColor"
-        strokeWidth={3.4}
-      />
-      <path
-        d="M5 4L19 13V27L5 36M19 13L35 13M19 27L35 27"
-        stroke="currentColor"
-        strokeWidth={2.2}
-      />
-    </svg>
+    <dialog
+      className="ac-editor"
+      aria-label="Edit canvas note"
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!saving) close();
+      }}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <div className="ac-line">
+          <b>Note</b>
+          <button
+            type="button"
+            aria-label="Close note"
+            disabled={saving}
+            onClick={close}
+          >
+            <X />
+          </button>
+        </div>
+        <textarea
+          aria-label="Note text"
+          placeholder="Write a note…"
+          value={draft.text}
+          maxLength={4000}
+          disabled={saving}
+          autoFocus
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && ready) save();
+          }}
+          onChange={(e) => change({ ...draft, text: e.target.value })}
+        />
+        {issue && <div role="alert">{issue}</div>}
+        <div className="ac-line">
+          {draft.old && (
+            <button
+              type="button"
+              disabled={saving}
+              aria-label="Delete note"
+              onClick={() => save(true)}
+            >
+              <Trash2 />
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!ready}
+            onClick={() => assign(draft.text.trim())}
+          >
+            Use as task <ArrowRight />
+          </button>
+          <button className="ac-primary" type="submit" disabled={!ready}>
+            <Check />
+            Save
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
-const layerKey = 'daftar.atlas.layer';
-const statusWords = {
-  idle: 'Available',
-  blocked: 'Needs attention',
-  done: 'Delivered',
-  working: 'In progress',
-};
-function Atlas() {
-  const [blueprint, changeLayer] = useState(() => {
+
+function Canvas({
+  pid,
+  workspace,
+  jobs,
+  open,
+  openResult,
+  busy,
+  covered,
+  historyReady,
+}) {
+  const root = useRef(),
+    world = useRef(),
+    camera = useRef(),
+    zoomLabel = useRef(),
+    callbacks = useRef(),
+    menu = useRef();
+  const [notes, setNotes] = useState(null),
+    [draft, edit] = useState(null),
+    [saving, wait] = useState(false),
+    [error, warn] = useState('');
+  const scope = 'daftar.canvas.v1.' + (pid || 'device');
+  const saved = useRef(null),
+    started = useRef(false),
+    revision = useRef(0),
+    writing = useRef(false);
+  const [spots, move] = useState(() => positions(scope));
+  if (!saved.current) saved.current = spots;
+  const ready = !hasDirector || !!pid;
+  const reload = useCallback(async () => {
+    if (!ready || writing.current) return;
+    const rev = ++revision.current;
     try {
-      return localStorage.getItem(layerKey) === 'blueprint';
-    } catch {
-      return false;
-    }
-  });
-  function switchLayer(next) {
-    changeLayer(next);
-    try {
-      localStorage.setItem(layerKey, next ? 'blueprint' : 'interior');
-    } catch {}
-  }
-  const [workspace, update] = useState(null),
-    [request, desk] = useState(() =>
-      hasDirector && /^#run=[0-9a-f-]{36}$/.test(location.hash)
-        ? { tab: 'Runs', linkedRun: location.hash.slice(5) }
-        : null,
-    );
-  const [studio, panel] = useState(null),
-    [device, live] = useState(null);
-  const camera = useRef(),
-    zoomLabel = useRef();
-  function scale(z) {
-    const el = zoomLabel.current;
-    if (el) el.textContent = Math.round(z * 100) + '%';
-    document
-      .querySelector('.bp-notes')
-      ?.style.setProperty(
-        '--pin-scale',
-        String(Math.min(3, Math.max(0.6, 1 / z))),
-      );
-  }
-  const [tool, choose] = useState('select'),
-    [selected, select] = useState(null),
-    [menu, toggle] = useState(false);
-  const [pins, setPins] = useState([]),
-    [editing, edit] = useState(null),
-    [problemText, warn] = useState(''),
-    [saving, wait] = useState(false);
-  const [mobile, narrow] = useState(matchMedia('(max-width:810px)').matches);
-  const pid = workspace?.projectId,
-    canUse = !hasDirector || !!pid,
-    jobs = workspace?.runs || [];
-  const people = staff.map((p) => inspect(p, jobs, device)),
-    person = people.find((p) => p.id === selected);
-  const isBusy = ['Running', 'Preparing'].includes(device?.status);
-  const seen = useRef(0);
-  const reload = useCallback(() => {
-    if (hasDirector && !pid) return;
-    const revision = ++seen.current;
-    const read = api
-      ? api('pins', { projectId: pid })
-      : getNotes(null, pid).then(({ board }) => ({ pins: floorPins(board) }));
-    read
-      .then(({ pins }) => {
-        if (revision === seen.current) {
-          setPins(pins);
-          warn('');
-        }
-      })
-      .catch((e) => {
-        if (revision === seen.current) warn(e.message);
-      });
-  }, [pid]);
-  useEffect(() => {
-    const q = matchMedia('(max-width:810px)'),
-      onResize = () => narrow(q.matches);
-    q.addEventListener('change', onResize);
-    return () => q.removeEventListener('change', onResize);
-  }, []);
-  useEffect(() => {
-    edit(null);
-    setPins([]);
-    select(null);
-    warn('');
-    return () => {
-      seen.current++;
-    };
-  }, [pid]);
-  useEffect(() => {
-    if (!request && !studio) reload();
-    if (!hasDirector) return watchBoard('donna', reload);
-  }, [pid, !!request, !!studio, reload, workspace?.done]);
-  function open(tab, args = {}) {
-    toggle(false);
-    choose('select');
-    if (hasDirector) desk({ tab, ...args });
-    else if (args.prefill && !isBusy)
-      panel({ device: true, brief: args.prefill });
-    else if (tab === 'Boards') panel({ board: args.board || 'donna' });
-    else
-      panel(
-        isBusy && !args.board
-          ? { tab: 'Run' }
-          : args.board
-            ? args
-            : {
-                tab: tab === 'Runs' ? 'History' : 'Brief',
-                person: args.agent === 'donna' ? null : args.agent,
-              },
-      );
-  }
-  function board(id) {
-    open('Boards', { board: id });
-  }
-  function clear() {
-    select(null);
-    edit(null);
-    toggle(false);
-    choose('select');
-  }
-  function focus(id) {
-    clear();
-    select(id);
-    camera.current?.focus(id);
-  }
-  function beginPin({ x, y }, old) {
-    if (!canUse || saving) return;
-    clear();
-    edit({
-      x: Math.round(x),
-      y: Math.round(y),
-      old,
-      text: old?.text.slice(pinPrefix.length) || '',
-    });
-  }
-  async function save(remove = false) {
-    if (saving || !editing) return;
-    const { x, y, text, old } = editing;
-    if (!remove && !text.trim()) return;
-    wait(true);
-    warn('');
-    const rev = ++seen.current;
-    try {
-      const next = await amend(
-        api,
-        pid,
-        remove ? [] : [{ x, y, text: pinPrefix + text.trim(), color: 0 }],
-        old,
-      );
-      if (seen.current === rev) {
-        setPins(floorPins(next));
-        edit(null);
+      const next = api
+        ? (await api('pins', { projectId: pid })).pins
+        : notesOf((await getNotes(null, pid)).board);
+      if (rev === revision.current) {
+        setNotes(next);
+        warn('');
       }
     } catch (e) {
+      if (rev === revision.current) {
+        setNotes((items) => items || []);
+        warn(e.message);
+      }
+    }
+  }, [pid, ready]);
+  useEffect(() => {
+    if (!covered) reload();
+    if (!api) return watchBoard('donna', reload);
+    const visible = () => {
+      if (!document.hidden && !covered) reload();
+    };
+    document.addEventListener('visibilitychange', visible);
+    return () => document.removeEventListener('visibilitychange', visible);
+  }, [covered, reload, workspace?.done]);
+  function place(next) {
+    saved.current = next;
+    move(next);
+    try {
+      localStorage.setItem(scope, JSON.stringify(next));
+    } catch {
+      warn('Task positions could not be saved on this device.');
+    }
+  }
+  const keys = jobs.map(jobKey).join('|');
+  useLayoutEffect(() => {
+    if (!notes || !ready || !historyReady) return;
+    const next = arrange(
+      jobs,
+      notes,
+      saved.current,
+      camera.current.point(),
+      root.current.clientWidth < 600,
+    );
+    const added = Object.keys(next).find((id) => !saved.current[id]);
+    if (added || Object.keys(saved.current).length !== jobs.length) place(next);
+    if (added && started.current)
+      camera.current.center(
+        next[added].x + width / 2,
+        next[added].y + height / 2,
+      );
+  }, [keys, notes, ready, historyReady]);
+  useLayoutEffect(() => {
+    if (
+      !historyReady ||
+      !notes ||
+      started.current ||
+      jobs.some((j) => !spots[jobKey(j)])
+    )
+      return;
+    if (notes.length || jobs.length) {
+      camera.current.fit();
+      // With a big project keep the latest work readable. F still gives an overview.
+      if (parseInt(zoomLabel.current.textContent) < 75) {
+        const focus = jobs.length ? spots[jobKey(jobs[0])] : notes.at(-1);
+        camera.current.resetZoom();
+        camera.current.center(focus.x + width / 2, focus.y + height / 2);
+      }
+      started.current = true;
+    }
+  }, [notes, spots, keys, historyReady]);
+
+  function newNote(point) {
+    if (!ready || saving || draft) return;
+    const at = freeSlots(
+      [...(notes || []), ...Object.values(spots)],
+      point || camera.current.point(),
+      root.current.clientWidth < 600,
+    )();
+    edit({ ...at, text: '' });
+  }
+  async function storeNote(item, remove = false, drag = false) {
+    if (writing.current || !ready) return;
+    writing.current = true;
+    wait(true);
+    warn('');
+    revision.current++;
+    const { x, y, text, old } = item;
+    if (drag)
+      setNotes((rows) =>
+        rows.map((row) => (row === old ? { ...row, x, y } : row)),
+      );
+    try {
+      const board = await amend(
+        api,
+        pid,
+        remove
+          ? []
+          : [{ x, y, text: prefix + text.trim(), color: old?.color || 0 }],
+        old,
+      );
+      const next = notesOf(board);
+      setNotes(next);
+      edit(null);
+      if (!drag && !old) camera.current.center(x + width / 2, y + height / 2);
+    } catch (e) {
+      if (drag)
+        setNotes((rows) =>
+          rows.map((row) =>
+            row.x === x && row.y === y && row.text === old.text ? old : row,
+          ),
+        );
       warn(e.message);
     } finally {
+      writing.current = false;
       wait(false);
     }
   }
+  function onMove(id, { x, y }) {
+    x = Math.round(x);
+    y = Math.round(y);
+    if (id.startsWith('note:')) {
+      const old = notes[Number(id.slice(5))];
+      if (old)
+        storeNote(
+          { old, x, y, text: old.text.slice(prefix.length) },
+          false,
+          true,
+        );
+    } else place({ ...spots, [id]: { x, y } });
+  }
+  callbacks.current = {
+    onBlank: newNote,
+    onMove,
+    onZoom(z) {
+      zoomLabel.current.textContent = Math.round(z * 100) + '%';
+    },
+  };
+  useLayoutEffect(
+    () => mountCanvas(root.current, world.current, callbacks, camera),
+    [],
+  );
   useEffect(() => {
-    function follow() {
-      const match = location.hash.match(
-        /^#run=([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/,
-      );
-      if (match && hasDirector) desk({ tab: 'Runs', linkedRun: match[1] });
-    }
     function key(e) {
       if (
-        e.metaKey ||
         e.ctrlKey ||
+        e.metaKey ||
         e.altKey ||
+        e.isComposing ||
+        e.defaultPrevented ||
+        e.target.closest?.('textarea,input,select,[contenteditable]') ||
         document.querySelector('dialog[open]')
       )
         return;
-      if (e.key === 'Escape' && !saving) {
-        clear();
-        return;
+      switch (e.key.toLowerCase()) {
+        case 'escape':
+          menu.current.open = false;
+          break;
+        case 'n':
+          newNote();
+          break;
+        case 't':
+          open('Assign');
+          break;
+        case 'r':
+          open('Runs');
+          break;
+        case 'f':
+          camera.current.fit();
+          break;
+        case '0':
+          camera.current.resetZoom();
+          break;
+        case '+':
+        case '=':
+          camera.current.zoomBy(1.25);
+          break;
+        case '-':
+          camera.current.zoomBy(0.8);
+          break;
+        default:
+          return;
       }
-      if (
-        e.target.closest('button,a,textarea,select,input,[contenteditable]') ||
-        editing
-      )
-        return;
-      const k = e.key.toLowerCase();
-      if (k === 'f') camera.current.fit();
-      if (k === 'v') choose('select');
-      if (k === 'h') choose('pan');
-      if (k === 'n' && canUse) choose('note');
-      if (k === 't') open('Chat');
-      if (k === 'r') open('Runs');
-      if (k === 'c' && hasDirector) open('Projects');
+      e.preventDefault();
     }
-    window.addEventListener('hashchange', follow);
+    function outside(e) {
+      if (!menu.current?.contains(e.target)) menu.current.open = false;
+    }
     window.addEventListener('keydown', key);
+    window.addEventListener('pointerdown', outside);
     return () => {
-      window.removeEventListener('hashchange', follow);
       window.removeEventListener('keydown', key);
+      window.removeEventListener('pointerdown', outside);
     };
   });
-  const tools = [
-    ['select', MousePointer2, 'Walk and select · V'],
-    ['pan', Hand, 'Pan · H'],
-    ['note', Pin, 'Place a board pin · N'],
-  ];
-  const signUrl = '/signin-with-chatgpt?returnTo=%2F%3Ftheme%3Datlas';
-  const hasAccount = workspace?.account;
   const links = [
-    ['Assign', Network, 'Assign task'],
-    ['Runs', ClipboardList, 'Runs'],
-    ['Boards', PanelsTopLeft, 'Whiteboards'],
     ...(hasDirector
       ? [
-          ['Import', FileInput, 'Import chats'],
-          ['Projects', BriefcaseBusiness, 'Projects'],
+          [Folder, 'Projects', 'Projects'],
+          [FileInput, 'Import chats', 'Import'],
         ]
       : []),
+    [PanelsTopLeft, 'Whiteboards', 'Boards'],
+    ...(workspace?.account
+      ? [[Settings2, 'Account and connections', 'Account']]
+      : []),
   ];
+  const empty = notes && notes.length === 0 && !jobs.length;
   return (
-    <>
-      <div className="at-app">
-        <div className="at-top">
-          <button
-            className="at-mobile"
-            aria-expanded={menu}
-            aria-controls="office-rail"
-            aria-label="Office menu"
-            onClick={() => toggle(!menu)}
-          >
-            <Menu />
-          </button>
-          <div className="at-brand">
-            <Mark />
-            <b>Daftar</b>
-            <span>Engineer Atlas</span>
-          </div>
-          <div className="at-project">
-            {hasDirector ? (
-              <button onClick={() => open('Projects')}>
-                <Layers />
-                <span>
-                  {workspace?.label || 'Opening office'} <i>/</i>{' '}
-                  <strong>{workspace?.title || 'Projects'}</strong>
-                </span>
-                <ChevronDown />
-              </button>
-            ) : (
-              <>
-                <HardDrive />
-                <span>
-                  Device studio <i>/</i> <strong>My office</strong>
-                </span>
-              </>
-            )}
-          </div>
-          <button
-            className="at-classic"
-            title="Switch to Classic"
-            aria-label="Switch to Classic"
-            onClick={() => changeTheme('classic', isBusy)}
-          >
-            <Box />
-            <span>Classic</span>
-          </button>
-          {hasAccount && (
-            <IconButton
-              icon={Settings2}
-              title="Account and connections"
-              onClick={() => open('Account')}
-            />
+    <main className="ac" aria-label="Task canvas">
+      <section className="ac-canvas" ref={root} aria-label="Infinite canvas">
+        <div
+          ref={world}
+          className="ac-world"
+          style={{ '--cw': width + 'px', '--ch': height + 'px' }}
+        >
+          {empty && (
+            <span className="ac-guide">
+              Drag to pan · Scroll to zoom · Double-click to add a note
+            </span>
           )}
+          {jobs.map(
+            (job) =>
+              spots[jobKey(job)] && (
+                <Task
+                  key={jobKey(job)}
+                  job={job}
+                  point={spots[jobKey(job)]}
+                  onOpen={() => openResult(job)}
+                />
+              ),
+          )}
+          {notes?.map((note, i) => (
+            <button
+              className="ac-card ac-note"
+              key={'note:' + i}
+              data-card={'note:' + i}
+              data-no-drag={saving ? '' : undefined}
+              style={{ left: note.x, top: note.y }}
+              disabled={saving}
+              onClick={() =>
+                edit({
+                  ...note,
+                  old: note,
+                  text: note.text.slice(prefix.length),
+                })
+              }
+            >
+              <span>{note.text.slice(prefix.length)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <details className="ac-menu" ref={menu}>
+        <summary aria-label="Canvas menu" className="ac-bar">
+          <Menu />
+          <b>Daftar</b>
+          <span>
+            {hasDirector ? workspace?.title || 'Connecting…' : 'On this device'}
+          </span>
+          <ChevronDown />
+        </summary>
+        <div
+          className="ac-bar"
+          onClick={() => {
+            menu.current.open = false;
+          }}
+        >
+          {links.map(([Icon, label, tab]) => (
+            <button key={tab} onClick={() => open(tab)}>
+              <Icon />
+              {label}
+            </button>
+          ))}
+          <button onClick={() => changeTheme('classic', busy)}>
+            <Grid2X2 />
+            Switch to Classic
+          </button>
           {guest && (
-            <a className="at-sign" target="_top" href={signUrl}>
-              Sign in
-              <ArrowUpRight />
+            <a href="/privacy" target="_blank" rel="noreferrer">
+              Privacy <ArrowUpRight />
             </a>
           )}
-          <button
-            className="at-cta"
-            aria-label={hasDirector ? 'Talk to Donna' : 'Donna'}
-            onClick={() => open('Chat')}
-          >
-            <Face i={6} size={32} />
-            <span>{hasDirector ? 'Talk to ' : ''}Donna</span>
-            <ArrowRight />
+        </div>
+      </details>
+      {guest && (
+        <a className="ac-bar ac-sign" href={url} target="_top">
+          Sign in <ArrowUpRight />
+        </a>
+      )}
+      <nav className="ac-bar ac-tools" aria-label="Canvas tools">
+        <button
+          className="ac-primary"
+          title="New task (T)"
+          onClick={() => open('Assign')}
+        >
+          <Plus />
+          New task
+        </button>
+        <button
+          disabled={!ready || saving}
+          title="Note (N)"
+          onClick={() => newNote()}
+        >
+          <StickyNote />
+          Note
+        </button>
+        <button title="Runs (R)" onClick={() => open('Runs')}>
+          <History />
+          Runs
+        </button>
+        {hasDirector && (
+          <button aria-label="Talk to Donna" onClick={() => open('Chat')}>
+            <MessageCircle />
+            <span>Donna</span>
           </button>
-        </div>
-        <div className="at-body">
-          {mobile && menu && (
-            <button
-              className="at-shield"
-              aria-label="Dismiss office menu"
-              onClick={() => toggle(false)}
-            />
-          )}
-          <div
-            id="office-rail"
-            inert={mobile && !menu}
-            className={'at-rail' + (menu ? ' is-open' : '')}
-          >
-            <div className="at-label">Workspace</div>
-            {links.map(([tab, Icon, text]) => (
-              <button key={tab} onClick={() => open(tab)}>
-                <Icon />
-                {text}
-                {tab === 'Runs' && workspace?.active > 0 && (
-                  <em>{workspace.active}</em>
-                )}
-              </button>
-            ))}
-            <div className="at-label at-divide">
-              Team<span>{people.length}</span>
-            </div>
-            {people.map((p) => (
-              <button
-                key={p.id}
-                className="at-person"
-                aria-pressed={p.id === selected}
-                onClick={() => focus(p.id)}
-              >
-                <Face i={p.i} size={36} />
-                <span>
-                  {p.name}
-                  <small>{p.role}</small>
-                </span>
-                <i
-                  className={'at-signal ' + p.state}
-                  title={statusWords[p.state]}
-                  aria-label={statusWords[p.state]}
-                >
-                  {p.state === 'blocked' ? (
-                    <CircleAlert />
-                  ) : p.state === 'done' ? (
-                    <Check />
-                  ) : p.state === 'working' ? (
-                    <Timer />
-                  ) : null}
-                </i>
-              </button>
-            ))}
-            <div className="at-lower">
-              {hasAccount && (
-                <button onClick={() => open('Account')}>
-                  <Settings2 />
-                  Connections
-                </button>
-              )}
-              {guest && (
-                <a href={signUrl} target="_top">
-                  <Cloud />
-                  Sign in with ChatGPT
-                </a>
-              )}
-              <button
-                className="at-rail-classic"
-                onClick={() => changeTheme('classic', isBusy)}
-              >
-                <Box />
-                Classic theme
-              </button>
-            </div>
-          </div>
-          <div className="at-sheet">
-            <div className="at-head">
-              <span className="at-title">
-                <Building2 /> Floor 01
-              </span>
-              <div className="at-layer" role="group" aria-label="Floor view">
-                <IconButton
-                  title="Interior"
-                  icon={Armchair}
-                  aria-pressed={!blueprint}
-                  onClick={() => switchLayer(false)}
-                >
-                  <span>Interior</span>
-                </IconButton>
-                <IconButton
-                  title="Blueprint"
-                  icon={DraftingCompass}
-                  aria-pressed={blueprint}
-                  onClick={() => switchLayer(true)}
-                >
-                  <span>Blueprint</span>
-                </IconButton>
-              </div>
-              <div className="at-actions" role="group" aria-label="Tools">
-                {tools.map(([id, Icon, title]) => (
-                  <IconButton
-                    key={id}
-                    title={title}
-                    icon={Icon}
-                    aria-pressed={id === tool}
-                    disabled={!canUse && id === 'note'}
-                    onClick={() => {
-                      clear();
-                      choose(id);
-                    }}
-                  />
-                ))}
-              </div>
-              <div className="at-flex" />
-              <div className="at-actions at-zoom">
-                <IconButton
-                  title="Zoom out"
-                  icon={Minus}
-                  onClick={() => camera.current.zoomBy(1 / 1.22)}
-                />
-                <button
-                  ref={zoomLabel}
-                  title="Reset to 100%"
-                  onClick={() => camera.current.zoomTo(1)}
-                >
-                  100%
-                </button>
-                <IconButton
-                  title="Zoom in"
-                  icon={Plus}
-                  onClick={() => camera.current.zoomBy(1.22)}
-                />
-                <IconButton
-                  title="Fit whole office · F"
-                  icon={Fullscreen}
-                  onClick={() => camera.current.fit()}
-                />
-                <IconButton
-                  title="Find me"
-                  icon={Crosshair}
-                  onClick={() => camera.current.home()}
-                />
-              </div>
-            </div>
-            <div className="at-drawing">
-              <Plan
-                blueprint={blueprint}
-                people={people}
-                selected={selected}
-                onSelect={focus}
-                onBlank={beginPin}
-                apiRef={camera}
-                onZoom={scale}
-                tool={tool}
-              >
-                {pins.map((p, i) => (
-                  <g
-                    key={i}
-                    className="at-pin"
-                    transform={'translate(' + p.x + ' ' + p.y + ')'}
-                    tabIndex={0}
-                    role="button"
-                    aria-label={'Board pin ' + (i + 1)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        beginPin(p, p);
-                      }
-                    }}
-                    onClick={() => beginPin(p, p)}
-                  >
-                    <title>{p.text.slice(pinPrefix.length)}</title>
-                    <g style={{ transform: 'scale(var(--pin-scale,1))' }}>
-                      <path
-                        d="M0 0L-13 -17A16 16 0 1 1 13 -17Z"
-                        fill="#ffc65d"
-                        stroke="#132a44"
-                        strokeWidth="2"
-                      />
-                      <text textAnchor="middle" y="-21">
-                        {i + 1}
-                      </text>
-                    </g>
-                  </g>
-                ))}
-              </Plan>
-              {tool === 'note' && (
-                <div className="at-hint" role="status">
-                  Tap anywhere to pin a note to Donna’s board.
-                </div>
-              )}
-              {problemText && (
-                <div role="alert" className="at-error">
-                  {problemText}
-                  <button
-                    onClick={() => {
-                      warn('');
-                      reload();
-                    }}
-                  >
-                    Refresh
-                  </button>
-                </div>
-              )}
-              {person && (
-                <div
-                  key={person.id}
-                  role="region"
-                  className="at-detail"
-                  aria-label={person.name + ' inspector'}
-                >
-                  <div className="at-label">
-                    Team member
-                    <IconButton
-                      icon={X}
-                      title="Close inspector"
-                      onClick={clear}
-                    />
-                  </div>
-                  <div className="at-bio">
-                    <Face i={person.i} size={58} />
-                    <div>
-                      <b>{person.name}</b>
-                      <div>{person.role}</div>
-                    </div>
-                  </div>
-                  <div className="at-state">
-                    <i className={'at-signal ' + person.state} />
-                    {person.state === 'idle'
-                      ? 'Available'
-                      : person.state === 'blocked'
-                        ? 'Needs attention'
-                        : person.state === 'done'
-                          ? 'Delivered'
-                          : 'In progress'}
-                  </div>
-                  {person.job && (
-                    <button
-                      className="at-last"
-                      onClick={() => open('Runs', { jobId: person.job.id })}
-                    >
-                      <span>
-                        {person.job.brief}
-                        <small>
-                          {person.job.cursor} / {person.job.total} turns ·{' '}
-                          {person.job.state}
-                        </small>
-                      </span>
-                      <ChevronRight />
-                    </button>
-                  )}
-                  <button
-                    className="at-cta"
-                    onClick={() => open('Assign', { agent: person.id })}
-                  >
-                    <Network />
-                    Assign task
-                  </button>
-                  <button onClick={() => board(person.id)}>
-                    <PanelsTopLeft />
-                    Open whiteboard
-                  </button>
-                  {person.id === 'donna' && (
-                    <button onClick={() => open('Chat')}>
-                      <ArrowUpRight />{' '}
-                      {hasDirector ? 'Talk to Donna' : 'Open Donna’s panel'}
-                    </button>
-                  )}
-                </div>
-              )}
-              {editing && (
-                <form
-                  className="at-detail"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    save();
-                  }}
-                >
-                  <div className="at-label">
-                    DONNA’S BOARD
-                    <IconButton
-                      type="button"
-                      title="Cancel pin"
-                      icon={X}
-                      disabled={saving}
-                      onClick={clear}
-                    />
-                  </div>
-                  <label>
-                    Floor note
-                    <textarea
-                      aria-label="Floor note"
-                      rows={5}
-                      autoFocus
-                      maxLength={1000}
-                      value={editing.text}
-                      onChange={(e) =>
-                        edit({ ...editing, text: e.target.value })
-                      }
-                      placeholder="What should the team remember?"
-                    />
-                  </label>
-                  <button
-                    className="at-cta"
-                    disabled={!editing.text.trim() || saving}
-                  >
-                    <Pin />
-                    Save pin
-                  </button>
-                  {editing.old && !isBusy && (
-                    <button
-                      type="button"
-                      disabled={saving || !editing.text.trim()}
-                      onClick={() => open('Assign', { prefill: editing.text })}
-                    >
-                      <Network /> Use as brief
-                    </button>
-                  )}
-                  {editing.old && (
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => save(true)}
-                    >
-                      <Trash2 />
-                      Remove pin
-                    </button>
-                  )}
-                </form>
-              )}
-            </div>
-            <div className="at-status">
-              <span>
-                {hasDirector ? <Cloud /> : <HardDrive />}
-                {hasDirector
-                  ? workspace
-                    ? 'Project office'
-                    : 'Connecting…'
-                  : 'On this device'}
-              </span>
-              <span className="at-keys">
-                <kbd>WASD</kbd> Walk <i /> Drag to pan <i /> Scroll to zoom
-              </span>
-              <button onClick={() => board('donna')}>
-                <Pin />
-                {pins.length} {pins.length === 1 ? 'pin' : 'pins'}
-              </button>
-              <button onClick={() => open('Runs')}>
-                <ClipboardList />
-                {device && isBusy
-                  ? device.count + '/' + device.total
-                  : workspace?.active || 0}{' '}
-                active
-              </button>
-            </div>
-            <div className="at-mobilebar">
-              <IconButton
-                icon={Users}
-                title="Team"
-                onClick={() => toggle(true)}
-              >
-                Team
-              </IconButton>
-              <IconButton
-                icon={Network}
-                title="Assign"
-                onClick={() => open('Assign')}
-              >
-                Assign
-              </IconButton>
-              <IconButton
-                icon={PanelsTopLeft}
-                title="Boards"
-                onClick={() => open('Boards')}
-              >
-                Boards
-              </IconButton>
-              <IconButton
-                icon={ClipboardList}
-                title="Runs"
-                onClick={() => open('Runs')}
-              >
-                Runs
-              </IconButton>
-            </div>
-          </div>
-        </div>
+        )}
+      </nav>
+      <div className="ac-bar ac-zoom">
+        <button
+          aria-label="Zoom out"
+          onClick={() => camera.current.zoomBy(0.8)}
+        >
+          <Minus />
+        </button>
+        <button
+          ref={zoomLabel}
+          aria-label="Reset zoom"
+          onClick={() => camera.current.resetZoom()}
+        >
+          100%
+        </button>
+        <button
+          aria-label="Zoom in"
+          onClick={() => camera.current.zoomBy(1.25)}
+        >
+          <Plus />
+        </button>
+        <button
+          aria-label="Fit canvas"
+          title="Fit canvas (F)"
+          onClick={() => camera.current.fit()}
+        >
+          <Maximize />
+        </button>
       </div>
+      {error && !draft && (
+        <div role="alert" className="ac-bar ac-error">
+          {error}
+          <button onClick={reload}>Refresh</button>
+        </div>
+      )}
+      {draft && (
+        <Editor
+          draft={draft}
+          change={edit}
+          close={() => edit(null)}
+          save={(remove) => storeNote(draft, remove)}
+          saving={saving}
+          issue={error}
+          assign={(text) => {
+            edit(null);
+            open('Assign', { prefill: text });
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+function Atlas() {
+  const [workspace, update] = useState(null),
+    [request, desk] = useState(linked),
+    [studio, panel] = useState(null),
+    [device, live] = useState(null);
+  const pid = workspace?.projectId;
+  const busy = ['Running', 'Preparing'].includes(device?.status);
+  const jobs = [
+    ...(workspace?.runs || []),
+    ...(device?.runs || []).filter((j) => j.project === (pid || null)),
+  ];
+  function open(tab, args = {}) {
+    // Without a project provider, a background assignment can only compile
+    // a fixed report. Take custom briefs straight to device execution.
+    if (tab === 'Assign' && workspace?.providers?.length === 0) {
+      panel({ device: true, tab: 'Brief', ...args });
+    } else if (hasDirector) desk({ tab, ...args });
+    else if (tab === 'Boards') panel({ board: 'donna' });
+    else
+      panel({
+        device: true,
+        tab: tab === 'Runs' ? 'History' : 'Brief',
+        ...args,
+      });
+  }
+  function openResult(job) {
+    const args = { linkedRun: job.id };
+    if (job.device) panel({ ...args, device: true, tab: 'Run' });
+    else desk({ ...args, tab: 'Runs' });
+  }
+  useEffect(() => {
+    function follow() {
+      const r = linked();
+      if (r) desk(r);
+    }
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
+  return (
+    <>
+      <Canvas
+        key={pid || 'device'}
+        pid={pid}
+        workspace={workspace}
+        jobs={jobs}
+        open={open}
+        openResult={openResult}
+        busy={busy}
+        covered={!!(studio || request)}
+        historyReady={!!device?.historyReady}
+      />
       {hasDirector && (
         <Director
           Face={Face}
@@ -794,7 +648,8 @@ function Atlas() {
         Face={Face}
         headers={headers}
         request={studio}
-        manager={true}
+        projectId={hasDirector ? (pid ?? null) : undefined}
+        manager
         close={() => panel(null)}
         update={live}
       />
@@ -802,8 +657,8 @@ function Atlas() {
   );
 }
 document.body.dataset.office = 'atlas';
-document.title = 'Engineer Atlas · Daftar';
-document.querySelector('#map').remove();
+document.title = 'Daftar · Task canvas';
+document.querySelector('#map')?.remove();
 const root = document.querySelector('#ui');
 root.id = 'atlas-root';
 createRoot(root).render(<Atlas />);

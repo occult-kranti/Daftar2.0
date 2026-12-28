@@ -90,28 +90,6 @@ function Mark({ item, id, k }) {
     </g>
   );
 }
-// The Atlas floor already owns the contact sheet. Reuse its resolved asset
-// without importing any Atlas art into the standalone and Classic boards.
-function BoardPortrait({ index, name }) {
-  const tile = index === 5 ? 6 : index;
-  const sheet = document.getElementById('at-portraits')?.getAttribute('href');
-  const image = sheet
-    ? 'url(' + JSON.stringify(sheet) + ')'
-    : document.querySelector('.at-face')?.style.backgroundImage;
-  return (
-    <span
-      className="wb-portrait"
-      aria-hidden="true"
-      style={{
-        backgroundImage: image,
-        backgroundPosition: (tile % 4) * 100 / 3 + '% ' + (tile >= 4 ? '100%' : '0%'),
-      }}
-    >
-      {!image && name[0]}
-    </span>
-  );
-}
-
 export function Board({ employee, onClose, project }) {
   return createPortal(
     <Workspace
@@ -434,7 +412,7 @@ function Workspace({ employee, onClose, project }) {
     >
       <div className="wb-top">
         {document.body.dataset.office === 'atlas' ? (
-          <BoardPortrait index={index} name={name} />
+          <span className="wb-portrait" aria-hidden="true">{name[0]}</span>
         ) : (
           <canvas
             ref={portrait}

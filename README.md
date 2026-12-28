@@ -2,7 +2,9 @@
 
 [Open Daftar](https://daftar.occultkranti.com/) · [Try it without signing in](https://daftar.occultkranti.com/guest) · [Account and deployment guide](play/director/PRODUCTION.md)
 
-[Engineer Atlas](https://daftar.occultkranti.com/?theme=atlas) lets you walk through a furnished office or switch to its technical floor plan. Both views share the same team, pins and task handoffs. See the [theme and project connections guide](play/atlas/README.md).
+[Open the task canvas](https://daftar.occultkranti.com/?theme=atlas) to create a task, drag a note into place or open a result. [Canvas and connections guide](play/atlas/README.md).
+
+## Classic office
 
 Choose **Sign in with ChatGPT**, press **T** to open Donna, then select **Account** to configure your own providers and backups. Choose **Assign** for background work. Sign-in does not include model credits.
 

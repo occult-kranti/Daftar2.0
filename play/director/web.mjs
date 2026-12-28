@@ -35,7 +35,7 @@ const snapshots = new Set(
   ),
 );
 export async function web(req, bindings, assets, ctx, remote = fetch) {
-  const { pathname } = new URL(req.url);
+  const { pathname, searchParams } = new URL(req.url);
   const identity = req.headers.get('oai-authenticated-user-id')?.trim();
   const env = { ...bindings, DAFTAR_PUBLIC: '1' };
   if (pathname === '/api/director/pulse') return pulse(req, env, remote);
@@ -75,11 +75,15 @@ export async function web(req, bindings, assets, ctx, remote = fetch) {
     });
   }
   if (['/', '/guest', '/index.html'].includes(pathname)) {
-    if (!identity && pathname !== '/guest')
-      return html(
-        welcome(new URL(req.url).searchParams.get('theme') === 'atlas', assets),
-        req,
-      );
+    // Atlas opens directly. Only a trusted identity can select the
+    // account shell, and /guest always stays on this device.
+    const guest = pathname === '/guest' || !identity;
+    if (
+      !identity &&
+      pathname !== '/guest' &&
+      searchParams.get('theme') !== 'atlas'
+    )
+      return html(welcome(), req);
     const shell = await route(
       new Request(new URL('/index.html', req.url)),
       env,
@@ -87,7 +91,7 @@ export async function web(req, bindings, assets, ctx, remote = fetch) {
     );
     if (!shell.ok) return fail(503);
     let document = await shell.text();
-    if (pathname === '/guest') {
+    if (guest) {
       document = document.replace(
         '<meta name="daftar-worker" content="3">',
         '<meta name="daftar-guest" content="1">',

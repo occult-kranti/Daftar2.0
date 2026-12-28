@@ -474,7 +474,6 @@ body[data-office='atlas'] .wb-portrait {
   aspect-ratio: 1;
   border-radius: 50%;
   background: #e0ede6 no-repeat;
-  background-size: 400% 200%;
   box-shadow: inset 0 0 0 1px #132c2512;
 }
 body[data-office='atlas'] .wb-title {

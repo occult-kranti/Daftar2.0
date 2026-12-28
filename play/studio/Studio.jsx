@@ -62,6 +62,50 @@ async function apiTurn(provider, headers, { system, user, signal, employee }) {
     );
   return data.text;
 }
+const inFlight = (r) => ['Running', 'Preparing'].includes(r?.status);
+const savedRun = (r) => (inFlight(r) ? { ...r, status: 'Interrupted' } : r);
+const resultStates = {
+  Preparing: 'running',
+  Running: 'running',
+  Delivered: 'done',
+  Edited: 'done',
+  'Check file': 'review',
+  Stopped: 'cancelled',
+  Blocked: 'blocked',
+  Interrupted: 'blocked',
+};
+// Only send metadata to the canvas. Full handoffs and deliverables remain in
+// the device history until a particular result is requested.
+function summarize(run) {
+  const pending = new Map();
+  let cursor = 0;
+  for (const e of run.events) {
+    if (e.type === 'start') pending.set(e.turn, e.employee);
+    else pending.delete(e.turn);
+    if (e.type === 'complete') cursor++;
+  }
+  return {
+    device: true,
+    id: run.id,
+    project: run.project || null,
+    brief: run.brief.slice(0, 220),
+    status: run.status,
+    state: resultStates[run.status] || 'blocked',
+    issue:
+      run.status === 'Interrupted'
+        ? 'Device work stopped. Saved handoffs are available.'
+        : run.error,
+    created: run.time,
+    updated: run.updated || run.time,
+    provider: run.model,
+    agents: JSON.stringify(run.agents || []),
+    phases: run.phases,
+    rounds: run.rounds,
+    total: run.total,
+    cursor,
+    active: inFlight(run) ? [...pending.values()] : [],
+  };
+}
 function Status({ run }) {
   const done = run.events.filter((e) => e.type === 'complete').length;
   return (
@@ -78,7 +122,62 @@ export function Studio({
   local,
   close,
   update,
+  projectId,
 }) {
+  const atlas = document.body.dataset.office === 'atlas';
+  const [summaries, setSummaries] = useState([]);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const visibleHere = (record) =>
+    !atlas ||
+    (projectId !== null && (record.project || null) === (projectId || null));
+  function publish(record) {
+    if (!atlas) return;
+    const item = summarize(record);
+    setSummaries((rows) => [item, ...rows.filter((r) => r.id !== item.id)]);
+  }
+  useEffect(() => {
+    if (!atlas) return;
+    let alive = true;
+    history('getAll')
+      .then((rows) => {
+        if (!alive) return;
+        const stored = rows
+          .filter(
+            (r) =>
+              r?.id && Array.isArray(r.events) && typeof r.brief === 'string',
+          )
+          .sort((a, b) => b.time - a.time)
+          .map((r) => summarize(savedRun(r)));
+        setSummaries((live) => {
+          const ids = new Set(live.map((r) => r.id));
+          return [...live, ...stored.filter((r) => !ids.has(r.id))];
+        });
+      })
+      .catch(() => {
+        if (alive) say('Unable to open history on this device.');
+      })
+      .finally(() => {
+        if (alive) setHistoryReady(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [atlas]);
+  useEffect(() => {
+    if (!atlas) return;
+    const runs = summaries.filter(visibleHere);
+    const latest = runs.find(inFlight) || runs[0];
+    update({
+      historyReady,
+      runs,
+      id: latest?.id,
+      status: latest?.status,
+      active: latest?.active || [],
+      count: latest?.cursor || 0,
+      total: latest?.total || 0,
+    });
+  }, [atlas, projectId, summaries, historyReady]);
   const [goals, plan] = useState([]),
     [edit, editing] = useState(false);
   const ref = useRef(),
@@ -100,15 +199,15 @@ export function Studio({
     [progress, report] = useState(''),
     [include, more] = useState(false),
     [version, refresh] = useState(0);
-  const busy = ['Running', 'Preparing'].includes(run?.status),
+  const busy = inFlight(run),
     paid = ['openai', 'anthropic'].includes(model);
   const turns = (team.length + 1) * phases * rounds;
   const selected = [...team, 'donna'];
   useEffect(() => {
-    if (local&&!request?.device) choose('local');
+    if (!atlas && local && !request?.device) choose('local');
   }, [local]);
   useEffect(() => {
-    if (hasSite())
+    if (!atlas && hasSite())
       fetch('./api/studio/health', { cache: 'no-store' })
         .then((r) => r.json())
         .then((d) => providers(d.providers || []))
@@ -118,6 +217,7 @@ export function Studio({
     if (!manager) controller.current?.abort();
   }, [manager]);
   useEffect(() => {
+    setOpening(false);
     if (request?.board) {
       openBoard(request.board);
       close();
@@ -127,27 +227,113 @@ export function Studio({
       ref.current?.close();
       return;
     }
-    if (request.device) {
-      choose('device');consent(false);toggleBoards(false);say('')
-      write(request.brief||'');pick(request.agents||['daisy','arthur'])
-      ext(request.format||'md');round(request.rounds||1);phase(request.phases||1);plan(request.goals||[])
-      show('Brief')
+    if (atlas) {
+      const linked = request.linkedRun || request.jobId;
+      const person = request.agent || request.person;
+      const prompt = request.prefill ?? request.brief;
+      choose('device');
+      consent(false);
+      toggleBoards(false);
+      say('');
+      if (linked) {
+        show('Run');
+        more(false);
+        editing(false);
+        ref.current?.showModal();
+        if (run?.id === linked && visibleHere(run)) return;
+        if (busy) {
+          say(
+            'A device task is running. Wait for it to finish before opening a different result.',
+          );
+          return;
+        }
+        let alive = true;
+        setOpening(true);
+        history('get', linked)
+          .then((record) => {
+            if (!alive) return;
+            if (!record || !visibleHere(record)) throw Error();
+            setRun(savedRun(record));
+            setOpening(false);
+          })
+          .catch(() => {
+            if (!alive) return;
+            say('This result is unavailable on this device or project.');
+            setOpening(false);
+            show('History');
+          });
+        return () => {
+          alive = false;
+        };
+      }
+      if (request.tab === 'History' || request.tab === 'Runs') show('History');
+      else if (busy || request.tab === 'Run') show('Run');
+      else {
+        const team =
+          person === 'donna'
+            ? []
+            : staff.includes(person)
+              ? [person, person === 'arthur' ? 'daisy' : 'arthur']
+              : ['daisy', 'arthur'];
+        if (person || request.agents || request.device || prompt !== undefined)
+          pick(request.agents || team);
+        if (typeof prompt === 'string') write(prompt.slice(0, 4000));
+        if (request.device || prompt !== undefined) {
+          ext(request.format || 'md');
+          round(request.rounds || 1);
+          phase(request.phases || 1);
+          plan(request.goals || []);
+        }
+        show('Brief');
+      }
+    } else if (request.device) {
+      choose('device');
+      consent(false);
+      toggleBoards(false);
+      say('');
+      write(request.brief || '');
+      pick(request.agents || ['daisy', 'arthur']);
+      ext(request.format || 'md');
+      round(request.rounds || 1);
+      phase(request.phases || 1);
+      plan(request.goals || []);
+      show('Brief');
     } else if (request.person && !busy) {
       const id = request.person;
       pick(id === 'donna' ? [] : [id, id === 'arthur' ? 'daisy' : 'arthur']);
       show('Brief');
     } else if (request.tab) show(request.tab);
     ref.current?.showModal();
-  }, [request]);
+  }, [request, projectId]);
   useEffect(() => {
-    if (tab === 'History')
-      history('getAll')
-        .then((all) => list(all.sort((a, b) => b.time - a.time)))
-        .catch(() => say('Unable to open history on this device.'));
-  }, [tab, version]);
-  const files = filesFor(run, include);
+    if (tab !== 'History' || (atlas && !request)) {
+      if (atlas) list((old) => (old.length ? [] : old));
+      return;
+    }
+    let alive = true;
+    history('getAll')
+      .then((all) => {
+        if (!alive) return;
+        const rows = atlas
+          ? all
+              .filter(visibleHere)
+              .map((r) => (run?.id === r.id && busy ? r : savedRun(r)))
+          : all;
+        list(rows.sort((a, b) => b.time - a.time));
+      })
+      .catch(() => {
+        if (alive) say('Unable to open history on this device.');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tab, version, projectId, atlas && !!request, atlas && busy]);
+  const files = React.useMemo(() => filesFor(run, include), [run, include]);
   const last = run?.events.at(-1);
-  const checks = run?.text ? review(run.text, run.brief, run.format) : [];
+  const checks = React.useMemo(
+    () => (run?.text ? review(run.text, run.brief, run.format) : []),
+    [run],
+  );
   function save(current) {
     history('put', current).catch(() =>
       say('Storage unavailable. Download your result before closing.'),
@@ -167,6 +353,7 @@ export function Studio({
   async function launch() {
     if (
       !manager ||
+      (atlas && projectId === null) ||
       busy ||
       controller.current ||
       team.length === 1 ||
@@ -186,28 +373,35 @@ export function Studio({
       agents: team,
       model,
       id: crypto.randomUUID(),
+      ...(atlas && projectId ? { project: projectId } : {}),
       time: Date.now(),
       status: 'Preparing',
       total: turns,
       events: [],
     };
     const change = (patch, persist = false) => {
-      current = { ...current, ...patch };
+      current = {
+        ...current,
+        ...patch,
+        ...(atlas ? { updated: Date.now() } : {}),
+      };
       setRun(current);
-      update({
-        status: current.status,
-        active: current.events
-          .filter(
-            (e) =>
-              e.type === 'start' &&
-              !current.events.some(
-                (f) => f.type !== 'start' && f.turn === e.turn,
-              ),
-          )
-          .map((e) => e.employee),
-        count: current.events.filter((e) => e.type === 'complete').length,
-        total: turns,
-      });
+      if (atlas) publish(current);
+      else
+        update({
+          status: current.status,
+          active: current.events
+            .filter(
+              (e) =>
+                e.type === 'start' &&
+                !current.events.some(
+                  (f) => f.type !== 'start' && f.turn === e.turn,
+                ),
+            )
+            .map((e) => e.employee),
+          count: current.events.filter((e) => e.type === 'complete').length,
+          total: turns,
+        });
       if (persist) save(current);
     };
     try {
@@ -216,7 +410,7 @@ export function Studio({
       say('');
       more(false);
       report('Connecting…');
-      change({});
+      change({}, atlas);
       const boards = Object.fromEntries(
         selected.map((id) => [id, useBoards ? boardText(id) : '']),
       );
@@ -224,7 +418,11 @@ export function Studio({
         model === 'device'
           ? await (
               await import('./device.js')
-            ).prepareDevice(report, signal, hasSite() || !!document.querySelector('meta[name=daftar-guest]'))
+            ).prepareDevice(
+              report,
+              signal,
+              hasSite() || !!document.querySelector('meta[name=daftar-guest]'),
+            )
           : (data) => apiTurn(model, headers, data);
       signal.throwIfAborted();
       change({ status: 'Running' }, true);
@@ -292,10 +490,13 @@ export function Studio({
         <div className="ds-top">
           <Face i={6} size={42} />
           <div>
-            <small>{request?.device?'ON THIS DEVICE':'OPERATIONS'}</small>
+            <small>{request?.device ? 'ON THIS DEVICE' : 'OPERATIONS'}</small>
             <b>Donna’s agent panel</b>
           </div>
-          <button onClick={close} aria-label="Back to office">
+          <button
+            onClick={close}
+            aria-label={atlas ? 'Back to canvas' : 'Back to office'}
+          >
             <X />
           </button>
         </div>
@@ -308,6 +509,7 @@ export function Studio({
             <button
               key={t}
               aria-pressed={t === tab}
+              disabled={atlas && opening}
               onClick={() => {
                 show(t);
                 say('');
@@ -432,8 +634,9 @@ export function Studio({
                         .filter(
                           (k) =>
                             k === 'device' ||
-                            (!request?.device&&((k === 'local' && local) ||
-                            available.includes(k))),
+                            (!request?.device &&
+                              ((k === 'local' && local) ||
+                                available.includes(k))),
                         )
                         .map((k) => (
                           <option key={k} value={k}>
@@ -539,6 +742,7 @@ export function Studio({
                     className="go"
                     disabled={
                       !manager ||
+                      (atlas && projectId === null) ||
                       !brief.trim() ||
                       team.length === 1 ||
                       !valid ||
@@ -566,11 +770,7 @@ export function Studio({
                     disabled={busy}
                     onClick={() => {
                       editing(false);
-                      setRun(
-                        ['Running', 'Preparing'].includes(r.status)
-                          ? { ...r, status: 'Interrupted' }
-                          : r,
-                      );
+                      setRun(savedRun(r));
                       more(false);
                       show('Run');
                     }}
@@ -591,8 +791,12 @@ export function Studio({
                         await history('delete', r.id);
                         if (run?.id === r.id) {
                           setRun(null);
-                          update(null);
+                          if (!atlas) update(null);
                         }
+                        if (atlas)
+                          setSummaries((rows) =>
+                            rows.filter((row) => row.id !== r.id),
+                          );
                         refresh((n) => n + 1);
                       }
                     }}
@@ -604,7 +808,9 @@ export function Studio({
             </>
           )}
           {tab === 'Run' &&
-            (!run ? (
+            (atlas && opening ? (
+              <p role="status">Opening saved result…</p>
+            ) : !run || !visibleHere(run) ? (
               <p>No run selected. Start with a brief or open your history.</p>
             ) : (
               <>
@@ -632,7 +838,9 @@ export function Studio({
                 {busy && (
                   <div className="ds-row">
                     <small>
-                      Keep this tab open. You can walk while the team works.
+                      {atlas
+                        ? 'Keep this tab open. You can return to the task canvas while the team works.'
+                        : 'Keep this tab open. You can walk while the team works.'}
                     </small>
                     <button onClick={() => controller.current?.abort()}>
                       <CircleStop /> Stop
@@ -657,7 +865,13 @@ export function Studio({
                           e.preventDefault();
                           const text = e.currentTarget.elements.delivery.value;
                           if (!text.trim()) return;
-                          const r = { ...run, status: 'Edited', text };
+                          const r = {
+                            ...run,
+                            status: 'Edited',
+                            text,
+                            ...(atlas ? { updated: Date.now() } : {}),
+                          };
+                          publish(r);
                           setRun(r);
                           save(r);
                           editing(false);

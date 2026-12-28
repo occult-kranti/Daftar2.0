@@ -12,7 +12,6 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { drawPerson, TRIM } from '../art/index.js';
-import { atlasLot } from './AtlasCampus.js';
 import './campus.css';
 
 // Two world units per painted pixel. All buildings open onto one unbroken esplanade.
@@ -316,9 +315,6 @@ const directions = {
   arrowright: [1, 0],
 };
 function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
-  const atlas = document.body.dataset.office === 'atlas';
-  const people = useRef(new Map()),
-    player = useRef();
   const start = Math.max(
     0,
     companies.findIndex((c) => c.id === activeId),
@@ -379,7 +375,7 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
       display.width = width * ratio;
       display.height = height * ratio;
       scale = Math.max(0.46, height / HEIGHT);
-      ctx.imageSmoothingEnabled = atlas;
+      ctx.imageSmoothingEnabled = false;
     }
     const resize = new ResizeObserver(size);
     resize.observe(stage.current);
@@ -437,11 +433,10 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
       for (let n = first; n <= lastLot; n++) {
         const live = n >= 0 && n < count;
         const key = live ? n % 6 : -1;
-        if (!tiles.has(key))
-          tiles.set(key, atlas ? atlasLot(key, LOT, HEIGHT) : lot(key, live));
+        if (!tiles.has(key)) tiles.set(key, lot(key, live));
         const u = n * LOT - camera;
         ctx.drawImage(tiles.get(key), Math.floor(u), 0, LOT + 1, HEIGHT);
-        if (!reduce && !atlas) {
+        if (!reduce) {
           ctx.fillStyle = '#e8fff5a0';
           for (let j = 0; j < 5; j++)
             ctx.fillRect(u + ((time * 20 + j * 78) % 420), 585 + j * 12, 14, 2);
@@ -459,19 +454,6 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
             Math.max(8, Math.round(top + 53 * scale)) +
             'px) translateX(-50%)';
         }
-        if (atlas) {
-          const pin = people.current.get(n);
-          if (pin) {
-            pin.hidden = false;
-            pin.style.transform =
-              'translate(' +
-              (anchor + 40) * scale +
-              'px,' +
-              (top + 392 * scale) +
-              'px) translate(-50%, -100%)';
-          }
-          continue;
-        }
         ctx.save();
         ctx.translate(Math.round(anchor + 40), 392);
         ctx.scale(1.2, 1.2);
@@ -487,10 +469,6 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
       }
       for (const [n, b] of badges.current)
         if (!visible.has(n)) b.style.display = 'none';
-      if (atlas) {
-        for (const [n, pin] of people.current)
-          if (!visible.has(n)) pin.hidden = true;
-      }
       if (target.current) {
         const a = target.current.x - camera,
           b = target.current.y;
@@ -507,18 +485,6 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
       }
       const x = Math.round(p.x - camera),
         y = Math.round(p.y);
-      if (atlas) {
-        const lift =
-          walking && !reduce ? Math.abs(Math.sin(p.step / 14)) * 3 : 0;
-        player.current.style.transform =
-          'translate(' +
-          x * scale +
-          'px,' +
-          (top + y * scale - lift) +
-          'px) translate(-50%, -100%)';
-        id = requestAnimationFrame(frame);
-        return;
-      }
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(1.2, 1.2);
@@ -545,7 +511,7 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
       cancelAnimationFrame(id);
       resize.disconnect();
     };
-  }, [identities, atlas]);
+  }, [identities]);
   function tap(e) {
     const rect = canvas.current.getBoundingClientRect();
     const { camera, scale, top } = world.current;
@@ -641,27 +607,6 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
           aria-label="Walk on the promenade with the arrow keys or WASD, or tap a destination. Press E to enter."
           onClick={tap}
         />
-        {atlas && (
-          <>
-            {companies.map((c, i) => (
-              <div
-                key={c.id}
-                className="cp-portrait"
-                hidden
-                aria-hidden="true"
-                ref={(el) => {
-                  if (el) people.current.set(i, el);
-                  else people.current.delete(i);
-                }}
-              >
-                <Face i={face(i)} size={36} />
-              </div>
-            ))}
-            <div className="cp-portrait cp-you" ref={player} aria-hidden="true">
-              <Face i={5} size={42} />
-            </div>
-          </>
-        )}
         {companies.map((c, i) => (
           <button
             type="button"
@@ -675,7 +620,7 @@ function CampusMap({ companies, activeId, onVisit, onClose, Face }) {
             aria-label={'Walk to ' + c.name}
             onClick={() => go(i)}
           >
-            <span style={atlas ? undefined : { background: TRIM[i % 6] }}>
+            <span style={{ background: TRIM[i % 6] }}>
               {String(i + 1).padStart(2, '0')}
             </span>
             <div>

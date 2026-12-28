@@ -157,3 +157,70 @@ test('an approved 12 × 5 job completes from signed pulses alone across all five
     );
   }
 });
+
+const appAssets = {
+  'index.html': [
+    'text/html;charset=utf-8',
+    btoa(
+      '<head><meta name="daftar-worker" content="3"></head><body><script type="module" src="./main.js"></script></body>',
+    ),
+    false,
+  ],
+};
+const entry = (path, member = false, method = 'GET') =>
+  web(
+    new Request(origin + path, {
+      method,
+      headers: member
+        ? { 'oai-authenticated-user-id': 'synthetic-member' }
+        : {},
+    }),
+    {},
+    appAssets,
+  );
+
+test('Atlas links directly to the canvas and guest mode never activates the account client', async () => {
+  for (const member of [false, true]) {
+    for (const path of [
+      '/?theme=atlas',
+      '/index.html?theme=atlas',
+      '/guest?theme=atlas',
+      '/guest',
+      '/guest?theme=classic',
+    ]) {
+      const response = await entry(path, member);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'private, no-store');
+      assert.equal(response.headers.has('location'), false);
+      const html = await response.text();
+      assert.match(html, /src="\.\/main\.js"/);
+      assert.doesNotMatch(html, /Try Engineer Atlas|signin-with-chatgpt/);
+      const account = member && !path.startsWith('/guest');
+      assert.equal(html.includes('name="daftar-worker"'), account);
+      assert.equal(html.includes('name="daftar-guest"'), !account);
+    }
+  }
+  const head = await entry('/?theme=atlas', false, 'HEAD');
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  assert.equal((await entry('/api/director/home?theme=atlas')).status, 403);
+});
+
+test('anonymous Classic remains a lobby with sign-in, device and Atlas links', async () => {
+  for (const path of [
+    '/',
+    '/index.html',
+    '/?theme=classic',
+    '/?theme=unknown',
+  ]) {
+    const html = await (await entry(path)).text();
+    assert.ok(html.includes('href="/signin-with-chatgpt?returnTo=%2F"'));
+    assert.ok(html.includes('href="/guest"'));
+    assert.ok(html.includes('href="/?theme=atlas"'));
+    assert.ok(!html.includes('daftar-worker'));
+    assert.match(
+      await (await entry(path, true)).text(),
+      /name="daftar-worker"/,
+    );
+  }
+});
