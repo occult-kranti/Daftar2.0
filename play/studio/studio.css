@@ -1,0 +1,358 @@
+dialog.studio-root {
+  padding: 0;
+  border: 2px solid var(--ink);
+  width: min(920px, 96vw);
+  height: min(790px, 94dvh);
+  max-height: 98dvh;
+  max-width: 98vw;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 18px;
+  box-shadow:
+    0 8px 0 #122629,
+    0 30px 70px #10232877;
+  font-size: 15px;
+}
+.studio-root[open] {
+  display: flex;
+  flex-direction: column;
+}
+.studio-root::backdrop {
+  background: #10292ec7;
+}
+.studio-root :is(button, select, input, textarea) {
+  font: inherit;
+}
+.studio-root button {
+  border: none;
+  background: #f4ecd9;
+  color: inherit;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.studio-root button:hover {
+  filter: brightness(0.95);
+}
+.ds-top,
+.ds-nav,
+.ds-row,
+.ds-tools,
+.ds-foot,
+.ds-record,
+.ds-person,
+.ds-samples {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ds-top {
+  background: #16383b;
+  color: var(--paper);
+  padding: 12px 21px;
+}
+.ds-top canvas,
+.ds-person canvas {
+  border-radius: 8px;
+}
+.ds-top b {
+  font: 700 22px 'Space Grotesk Variable';
+  letter-spacing: -0.6px;
+}
+.studio-root small {
+  display: block;
+  font:
+    500 13px/1.48 'DM Sans Variable',
+    sans-serif;
+  color: #526360;
+}
+.ds-top small {
+  color: var(--gold);
+  font: 500 11px 'IBM Plex Mono';
+  letter-spacing: 2px;
+}
+.ds-top button {
+  background: #335456;
+  margin-left: auto;
+}
+.ds-nav {
+  border-bottom: 1px solid #d8d0bf;
+  padding: 8px 22px;
+  background: #f6efdc;
+  gap: 5px;
+}
+.ds-nav button {
+  background: none;
+}
+.ds-nav button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.ds-nav > span,
+.ds-badge {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 13px 'IBM Plex Mono';
+  color: #106654;
+}
+.ds-body {
+  overflow: auto;
+  flex: 1;
+  padding: 24px 26px 15px;
+  overflow-wrap: anywhere;
+}
+.ds-cols {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 32px;
+}
+.ds-cols > div {
+  min-width: 0;
+}
+.ds-row,
+.ds-foot {
+  justify-content: space-between;
+}
+.ds-body h3 {
+  font-size: 22px;
+  margin: 0;
+  line-height: 1.3;
+}
+.ds-body textarea,
+.ds-body select,
+.ds-body input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  border: 1px solid #bcb59f;
+  padding: 10px;
+  background: #fffef9;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.ds-body textarea {
+  height: 150px;
+  margin: 16px 0 9px;
+  resize: vertical;
+  line-height: 1.5;
+}
+.ds-body label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ds-body :is(select, input:not([type='checkbox'])) {
+  margin: 6px 0;
+}
+.ds-config {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;
+  gap: 12px;
+  margin: 20px 0 4px;
+}
+.ds-model {
+  display: block;
+  margin: 18px 0 3px;
+}
+.ds-samples,
+.ds-tools {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ds-samples button,
+.ds-row button {
+  font-size: 13px;
+  padding: 6px 10px;
+  min-height: 32px;
+}
+.ds-list {
+  display: grid;
+  gap: 6px;
+  margin: 13px 0;
+}
+.ds-person {
+  border: 1px solid #d6ceba;
+  border-radius: 10px;
+  gap: 0;
+}
+.ds-person[data-active='true'] {
+  border-color: #409382;
+  background: #e3f1e7;
+}
+.ds-person button {
+  background: none;
+  opacity: 1;
+  min-height: 54px;
+}
+.ds-person button:first-child,
+.ds-record button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 11px;
+}
+.ds-person span,
+.ds-record span {
+  flex: 1;
+}
+.ds-person button:last-child {
+  border-left: 1px solid #1b464522;
+  border-radius: 0;
+}
+.ds-person button:hover {
+  background: #1c372f08;
+}
+.ds-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0;
+}
+.ds-body input[type='checkbox'] {
+  accent-color: #146859;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+}
+.ds-foot {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.studio-root button.go {
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+  padding: 10px 18px;
+}
+.ds-body details,
+.ds-record {
+  border-top: 1px solid #d4cbb7;
+  padding: 12px 0;
+}
+.ds-body summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.ds-body pre,
+.ds-brief {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 15px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  max-height: 400px;
+  overflow: auto;
+}
+.ds-brief {
+  max-height: 110px;
+}
+.ds-body [role='alert'] {
+  color: #812a13;
+  background: #fee6d9;
+  border-radius: 8px;
+  padding: 14px;
+}
+.ds-tools {
+  margin: 14px 0;
+}
+#ui .dispatch .quick-tools {
+  margin-top: 8px;
+  width: 100%;
+}
+#ui .mini-board {
+  gap: 6px;
+  display: flex;
+  margin: 9px 0;
+}
+#ui .mini-board button {
+  background: #ede6d4;
+  flex: 1;
+}
+#ui .studio-resume {
+  background: #206456;
+  color: white;
+  width: 100%;
+  margin-bottom: 10px;
+}
+@media (max-width: 760px) {
+  .ds-cols {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .ds-body {
+    padding: 16px;
+  }
+  .ds-top,
+  .ds-nav {
+    padding: 9px;
+  }
+  .ds-top b {
+    font-size: 19px;
+  }
+  .ds-nav button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .ds-nav button svg,
+  .ds-nav span svg {
+    display: none;
+  }
+  .ds-nav > span {
+    font-size: 11px;
+  }
+  .ds-samples button {
+    font-size: 12px;
+  }
+  .ds-config {
+    gap: 7px;
+  }
+  .ds-foot {
+    position: sticky;
+    bottom: -16px;
+    padding: 12px 2px 16px;
+    background: var(--paper);
+    z-index: 2;
+    box-shadow: 0 -4px 6px #fff9ed;
+  }
+  .ds-foot small {
+    display: none;
+  }
+  .ds-foot strong {
+    font-size: 13px;
+  }
+  .ds-foot button.go {
+    white-space: nowrap;
+    padding: 9px;
+  }
+}
+.studio-root small {
+  text-transform: none;
+  background: none;
+  padding: 0;
+  letter-spacing: normal;
+}
+.studio-root .ds-top small {
+  letter-spacing: 2px;
+}
+.studio-root .ds-person button:disabled {
+  opacity: 1;
+}
+.ds-phase {
+  margin: 10px 0;
+  font: 500 13px 'IBM Plex Mono';
+  color: #206456;
+  text-transform: capitalize;
+}

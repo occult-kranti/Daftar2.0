@@ -2,12 +2,15 @@
 
 Daftar is a walkable office for assigning, reviewing and exporting work. Select Donna in Operations, Daisy in Engineering, Arthur in Quality Assurance, Henry in Product Design, Inez in Research or Nora in Finance.
 
-Walk with WASD, arrows or a floor click. Press **N** for a new assignment. Choose an owner and output, describe the task, then use **Draft order** and **Approve & run**. Read the result, verify the file, request a revision or accept it. Local release creates a receipt. Reviewers are designated owners. The application never claims a human read an artifact.
+Walk with WASD, arrows or a floor click. Press **N** or choose **Start a panel**. Donna runs a team of two to five specialists, or works solo. Each turn has a two-minute deadline. Review an editable file, save handoffs to individual whiteboards or publish a reviewed snapshot on a new branch.
 
-## Two editions
+See [agent panel setup, workflow diagram and APIs](play/studio/README.md) and [Git export](play/studio/GIT.md). The first browser AI run downloads about 491 MB. Keep the tab open while work runs.
 
-- The static website in [docs](docs) can be served by GitHub Pages from main /docs. It organizes text, extracts source passages, creates budget reports, validates layouts, and stores data in this browser. On supported devices you can opt into browser-native summarization. It contains no keys, authenticated workspace URL or private inference server.
-- The local server supports SQLite, collaborative editing, optional Qwen CPU generation, optional paid OpenAI and Anthropic Claude generation, and tested local tools. It starts with deterministic tools only until you configure an AI provider.
+## Editions
+
+- The browser edition in [docs](docs) supports real Qwen inference on the device, even without the Node server. GitHub Pages can serve it from main /docs.
+- The private ChatGPT Site builds on the browser edition with a hosted Worker, verified model distribution and optional paid server adapters. It runs independently of the development workspace.
+- Node supports optional CPU inference and collaborative floors. **Office tools** provides the original individual order workflow, provider budgets, review, release receipts and bounded local checks.
 
 ## Start locally
 

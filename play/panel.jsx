@@ -1,3 +1,4 @@
+import { Studio } from './studio/Studio.jsx';
 import { sound, variant, track } from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -5,6 +6,8 @@ import { create } from 'zustand';
 import { ids, names, depts } from './staff.js';
 import { drawPortrait, TRIM } from './art/index.js';
 import {
+  Network,
+  PanelsTopLeft,
   Blocks,
   Layers,
   ClipboardList,
@@ -60,7 +63,7 @@ export function Face({ i, size = 44 }) {
   );
 }
 function Roster() {
-  const { jobs } = useOffice();
+  const { jobs, studioRun } = useOffice();
   return (
     <>
       <div className="row section">
@@ -80,7 +83,11 @@ function Roster() {
               <strong>{names[i]}</strong>
               <span>{depts[j]}</span>
             </div>
-            <small className={job?.status}>{job?.status || 'Idle'}</small>
+            <small className={job?.status}>
+              {studioRun?.active.includes(names[i].toLowerCase())
+                ? 'In panel'
+                : job?.status || 'Idle'}
+            </small>
             <ChevronRight />
           </button>
         );
@@ -102,27 +109,27 @@ function Home() {
         </div>{' '}
         {role === 'manager' ? (
           <>
-            <div className="engine">
-              {features?.portable
-                ? 'Browser workspace'
-                : features?.planner
-                  ? 'Local AI · Qwen'
-                  : 'Local tools'}
-            </div>
+            <div className="engine">AI office · 2 min per turn</div>
             <p>
-              {features?.portable
-                ? 'Turn notes into a brief, summarize a source or check your office layout. Work stays on this device.'
-                : 'Give me a task or choose a teammate. I’ll bring the result back for your review.'}
+              Give me a brief. I’ll run the team and bring back a file for
+              review.
             </p>
             <button
               className="primary"
+              onClick={() => set({ studio: { tab: 'Brief' } })}
+            >
+              <Network />
+              Start a panel
+            </button>
+            <button
+              className="quick-tools"
               onClick={() => {
                 api.select(6);
                 set({ compose: true });
               }}
             >
               <Plus />
-              Assign a task
+              Office tools
             </button>
           </>
         ) : (
@@ -135,7 +142,17 @@ function Home() {
   );
 }
 function App() {
-  const { view, focus, zoom, build, status, role } = useOffice();
+  const {
+    view,
+    focus,
+    zoom,
+    build,
+    status,
+    role,
+    studio,
+    studioRun,
+    features,
+  } = useOffice();
   useEffect(() => {
     if (__PORTABLE__) {
       set({ features: { portable: true } });
@@ -184,6 +201,15 @@ function App() {
           {role}
         </div>
       </header>
+      <Studio
+        Face={Face}
+        headers={api.headers}
+        request={studio}
+        manager={role === 'manager'}
+        local={features?.localPanel}
+        close={() => set({ studio: null })}
+        update={(studioRun) => set({ studioRun })}
+      />
       <Returns />
       <div className="floorbar">
         <label>
@@ -215,6 +241,15 @@ function App() {
       </div>
       <Guide />
       <aside data-layout={variant}>
+        {studioRun && (
+          <button
+            className="studio-resume"
+            onClick={() => set({ studio: { tab: 'Run' } })}
+          >
+            Panel · {studioRun.status} · {studioRun.count}/{studioRun.total}{' '}
+            <ChevronRight />
+          </button>
+        )}
         {focus != null ? (
           <Details key={focus} i={focus} />
         ) : view === 'Notes' ? (
@@ -225,7 +260,12 @@ function App() {
             <Classic />
           </>
         ) : view === 'Queue' ? (
-          <Queue />
+          <>
+            <button onClick={() => set({ studio: { tab: 'History' } })}>
+              Panel history
+            </button>
+            <Queue />
+          </>
         ) : (
           <Home />
         )}
@@ -306,6 +346,18 @@ function Details({ i }) {
           <h2>{names[i]}</h2>
         </div>
       </div>
+      {role === 'manager' && (
+        <div className="mini-board">
+          <button onClick={() => set({ studio: { person: who } })}>
+            <Network />
+            {who === 'donna' ? 'Donna solo' : 'Run panel'}
+          </button>
+          <button onClick={() => set({ studio: { board: who } })}>
+            <PanelsTopLeft />
+            Whiteboard
+          </button>
+        </div>
+      )}
       {!compose && job?.blocker && (
         <div role="alert" className="stop">
           ⛔ Blocked<p>{job.blocker}</p>
@@ -1140,13 +1192,18 @@ function Guide() {
             zoom. Select a teammate from the floor or roster.
           </p>
           <ol>
-            <li>Give Daisy a writing brief or use an example.</li>
-            <li>Check the owner and output, then approve the order.</li>
             <li>
-              Read the delivery. Checks confirm the file, not the truth of its
-              claims.
+              Press N to start a panel. Pick two to five specialists or run
+              Donna solo.
             </li>
-            <li>Verify, accept for 1 XP and release to the local shelf.</li>
+            <li>Use a whiteboard to leave reference notes for an agent.</li>
+            <li>
+              Each agent has up to two minutes per round. Keep this tab open.
+            </li>
+            <li>
+              Review the file, edit it and download it or export a new Git
+              branch. Office tools handle individual orders.
+            </li>
           </ol>
           {role === 'manager' && (
             <button

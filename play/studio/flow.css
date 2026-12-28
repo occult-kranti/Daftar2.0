@@ -1,0 +1,296 @@
+.df-flow {
+  --df-line: #b1b6a8;
+  --df-good: #14745c;
+  --df-ink: #20383b;
+  container-type: inline-size;
+  width: 100%;
+  color: var(--df-ink);
+  font:
+    500 14px/1.24 'DM Sans Variable',
+    system-ui,
+    sans-serif;
+}
+.df-flow .df-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(28px, 0.26fr) minmax(
+      0,
+      1fr
+    ) minmax(28px, 0.26fr) minmax(0, 0.65fr);
+  align-items: center;
+  border: 1px solid #dbd6c5;
+  border-radius: 16px;
+  padding: clamp(12px, 3cqw, 28px);
+  background: #f3f0e3 radial-gradient(circle, #9ea79650 0.85px, transparent 1px)
+    0 0/16px 16px;
+}
+.df-team {
+  display: grid;
+  gap: 10px;
+}
+.df-person {
+  position: relative;
+  min-width: 0;
+}
+:is(#ui, body) .df-flow button.df-card,
+.df-brief,
+.df-output {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  background: #fffdf5;
+  color: var(--df-ink);
+  border: 1px solid #c7c7b8;
+  border-radius: 12px;
+  box-shadow: 0 2px #24352c12;
+  text-align: left;
+  padding: 8px 10px;
+  font: inherit;
+  position: relative;
+  overflow: hidden;
+}
+:is(#ui, body) .df-flow button.df-card {
+  cursor: pointer;
+}
+:is(#ui, body) .df-flow button.df-card:hover,
+:is(#ui, body) .df-flow button.df-card:focus-visible {
+  border-color: var(--df-ink);
+  background: #fff9e2;
+  filter: none;
+}
+.df-flow .df-card canvas {
+  border-radius: 8px;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+.df-flow .df-person-name,
+.df-output > span {
+  display: grid;
+  gap: 3px;
+}
+.df-flow b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  letter-spacing: -0.35px;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.df-flow .df-person-name > span,
+.df-output > span > span {
+  font-size: 12px;
+  color: #556461;
+}
+.df-flow b svg {
+  width: 14px;
+  height: 14px;
+  color: #677774;
+}
+.df-flow .df-turn {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font:
+    500 11px 'IBM Plex Mono',
+    monospace;
+  color: #526461;
+  white-space: nowrap;
+}
+.df-flow .df-turn svg {
+  width: 14px;
+  height: 14px;
+}
+.df-team .df-person:after,
+.df-team .df-person:before {
+  content: '';
+  position: absolute;
+  right: -16px;
+  width: 16px;
+  border-right: 2px solid var(--df-line);
+  height: calc(50% + 6px);
+  box-sizing: border-box;
+}
+.df-team .df-person:before {
+  bottom: calc(50% - 1px);
+  border-bottom: 2px solid var(--df-line);
+}
+.df-team .df-person:after {
+  top: calc(50% - 1px);
+  border-top: 2px solid var(--df-line);
+}
+.df-team .df-person:first-child:before,
+.df-team .df-person:last-child:after {
+  display: none;
+}
+.df-team .df-person:first-child:after {
+  border-top-right-radius: 8px;
+}
+.df-team .df-person:last-child:before {
+  border-bottom-right-radius: 8px;
+}
+.df-flow .df-link {
+  position: relative;
+  background: var(--df-line);
+  height: 2px;
+}
+.df-flow .df-team + .df-link {
+  margin-left: 14px;
+}
+.df-flow .df-link svg {
+  position: absolute;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  top: -7px;
+  stroke-width: 3;
+  color: var(--df-line);
+}
+.df-flow .df-link[data-ready='true'] {
+  --df-line: var(--df-good);
+}
+:is(#ui, body) .df-flow .df-manager button.df-card,
+:is(#ui, body) .df-flow .df-output,
+:is(#ui, body) .df-flow .df-brief {
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 7px;
+  padding: 16px 7px;
+}
+.df-flow .df-manager b,
+.df-flow .df-output b {
+  justify-content: center;
+}
+:is(#ui, body) .df-flow .df-manager button.df-card {
+  border: 1.5px solid #8c9c90;
+  background: #fafff7;
+  box-shadow: 0 3px #31433724;
+}
+.df-flow .df-manager .df-turn {
+  margin-left: 0;
+}
+.df-flow .df-brief > svg,
+.df-flow .df-output > svg {
+  width: 29px;
+  height: 29px;
+  stroke-width: 1.7;
+}
+.df-flow .df-output {
+  background: #faf7ec;
+  border: 1.5px dashed #a6a999;
+  box-shadow: none;
+}
+:is(#ui, body) .df-flow [data-state='start'] button.df-card {
+  border-color: #bd8013;
+  background: #fff4ce;
+  box-shadow: 0 2px #e5b442;
+}
+.df-flow [data-state='start'] .df-turn {
+  color: #855106;
+}
+.df-flow [data-state='start'] .df-turn svg {
+  animation: df-pulse 1.5s ease-in-out infinite;
+}
+.df-flow [data-state='complete'] .df-turn,
+.df-flow .df-output[data-ready='true'] {
+  color: var(--df-good);
+}
+.df-flow .df-output[data-ready='true'] {
+  background: #e2f4e7;
+  border: 1px solid #68a089;
+}
+.df-flow [data-state='error'] .df-turn {
+  color: #a32939;
+}
+:is(#ui, body) .df-flow [data-state='error'] button.df-card {
+  border-color: #bb5760;
+  background: #fff4f1;
+}
+@keyframes df-pulse {
+  50% {
+    opacity: 0.46;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .df-flow [data-state='start'] .df-turn svg {
+    animation: none;
+  }
+}
+@container (max-width:710px) {
+  .df-flow .df-layout {
+    grid-template-columns: minmax(0, 1.6fr) 38px minmax(0, 1fr) 26px minmax(
+        0,
+        0.75fr
+      );
+    padding: 12px;
+  }
+  :is(#ui, body) .df-flow button.df-card {
+    gap: 6px;
+    padding: 6px;
+  }
+  :is(#ui, body) .df-flow .df-team button.df-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 8px;
+  }
+  .df-flow .df-team canvas {
+    grid-row: span 2;
+  }
+  .df-flow .df-team .df-turn {
+    margin-left: 0;
+  }
+}
+@container (max-width:490px) {
+  .df-flow .df-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .df-flow .df-team,
+  .df-flow .df-manager {
+    width: 100%;
+  }
+  .df-flow .df-team {
+    gap: 6px;
+  }
+  :is(#ui, body) .df-flow .df-team button.df-card,
+  :is(#ui, body) .df-flow .df-manager button.df-card,
+  :is(#ui, body) .df-flow .df-output,
+  :is(#ui, body) .df-flow .df-brief {
+    display: flex;
+    flex-direction: row;
+    text-align: left;
+    justify-content: flex-start;
+    padding: 7px 10px;
+    gap: 8px;
+    min-height: 50px;
+  }
+  .df-flow .df-team .df-turn,
+  .df-flow .df-manager .df-turn {
+    margin-left: auto;
+  }
+  .df-flow .df-team .df-person:after,
+  .df-flow .df-team .df-person:before {
+    display: none;
+  }
+  .df-flow .df-link,
+  .df-flow .df-team + .df-link {
+    width: 22px;
+    margin: 10px 0;
+    transform: rotate(90deg);
+  }
+  .df-flow .df-manager b {
+    justify-content: flex-start;
+  }
+  .df-flow .df-output {
+    justify-content: center;
+  }
+  .df-flow .df-output > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}

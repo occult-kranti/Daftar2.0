@@ -350,8 +350,8 @@ window.onkeydown = (e) => {
     !e.ctrlKey &&
     !e.target.matches('input,textarea,select')
   ) {
-    select(6);
-    useOffice.setState({ compose: true });
+    if (useOffice.getState().role === 'manager')
+      useOffice.setState({ studio: { tab: 'Brief' } });
     return;
   }
   if (e.key === 'Escape') {
@@ -438,6 +438,9 @@ async function command(data) {
   }
 }
 let expirePlan;
+useOffice.subscribe((s, p) => {
+  if (s.studioRun !== p.studioRun) paint(s.jobs, s.planning);
+});
 function paint(jobs, planning) {
   clearTimeout(expirePlan);
   if (planning)
@@ -463,6 +466,14 @@ function paint(jobs, planning) {
       planning?.employee === names[i].toLowerCase() &&
       planning.leaseUntil > Date.now() &&
       !job?.blocker;
+    if (
+      useOffice.getState().studioRun?.active.includes(names[i].toLowerCase())
+    ) {
+      b.activity = 'working';
+      b.bubble.hidden = false;
+      b.bubble.textContent = 'In panel…';
+      return;
+    }
     if (working) b.activity = 'working';
     b.bubble.hidden = !job?.blocker && !working && job?.status !== 'working';
     b.bubble.textContent =

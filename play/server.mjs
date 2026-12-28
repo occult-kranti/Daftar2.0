@@ -1,3 +1,5 @@
+import { handleTurn } from './studio/turn.mjs';
+import { handleGit } from './studio/git-local.mjs';
 import { classic } from './office.mjs';
 import { attach } from './sync/server.mjs';
 import { inspect } from './layout.js';
@@ -7,6 +9,16 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 const server = http.createServer(async (req, res) => {
   try {
+    if (
+      req.url.startsWith('/api/studio/git/') &&
+      (await handleGit(req, res, actor(req)))
+    )
+      return;
+    if (
+      req.url.startsWith('/api/studio/turn') &&
+      (await handleTurn(req, res, actor(req)))
+    )
+      return;
     if (
       req.url.startsWith('/api/work/') &&
       (await handle(req, res, actor(req)))
@@ -19,6 +31,9 @@ const server = http.createServer(async (req, res) => {
       });
       res.end(
         JSON.stringify({
+          localPanel:
+            Boolean(process.env.DAFTAR_GGUF_PATH) &&
+            actor(req)?.role === 'manager',
           classic:
             process.env.DAFTAR_CLASSIC === '1' &&
             !process.env.DAFTAR_MANAGER_TOKEN &&
@@ -34,10 +49,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (await classic(req, res, actor(req))) return;
     const file = req.url.split('?')[0].slice(1) || 'index.html';
-    if (!/^[\w.-]+\.(html|js|css|woff2)$/.test(file)) throw Error();
+    if (!/^[\w.-]+\.(html|js|css|woff2|wasm)$/.test(file)) throw Error();
     const gz =
       /\bgzip\b/.test(req.headers['accept-encoding'] || '') &&
-      !file.endsWith('.woff2');
+      !file.endsWith('.woff2') &&
+      !file.endsWith('.wasm');
     const data = await readFile('dist/play/' + file + (gz ? '.gz' : ''));
     if (gz) res.setHeader('Content-Encoding', 'gzip');
     res.setHeader('Vary', 'Accept-Encoding');
@@ -56,6 +72,7 @@ const server = http.createServer(async (req, res) => {
         js: 'text/javascript',
         css: 'text/css',
         woff2: 'font/woff2',
+        wasm: 'application/wasm',
       }[file.split('.').pop()],
     });
     res.end(data);

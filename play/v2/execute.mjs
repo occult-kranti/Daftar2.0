@@ -30,7 +30,7 @@ try {
   await p.getByText('Office team').waitFor();
   await p.evaluate(() => document.fonts.ready);
   await shot('floor2');
-  await button('Assign a task');
+  await button('Office tools');
   await p.getByLabel('Deliverable', { exact: true }).selectOption('summary');
   await p
     .getByLabel('Source', { exact: true })

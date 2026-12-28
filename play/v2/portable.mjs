@@ -38,3 +38,10 @@ for (const f of files.filter((f) => f.endsWith('.js'))) {
     throw Error('Check public bundle ' + f);
 }
 console.log(files.length, 'files built for browser-only use');
+
+await (
+  await import('node:fs/promises')
+).copyFile(
+  'node_modules/@wllama/wllama/esm/wasm/wllama.wasm',
+  'dist/portable/wllama.wasm',
+);

@@ -23,3 +23,10 @@ for (const file of await readdir('dist/play')) {
   if (file.endsWith('.js')) js += data.length;
 }
 console.log('Gzip bytes, including all JS chunks:', js);
+
+await (
+  await import('node:fs/promises')
+).copyFile(
+  'node_modules/@wllama/wllama/esm/wasm/wllama.wasm',
+  'dist/play/wllama.wasm',
+);

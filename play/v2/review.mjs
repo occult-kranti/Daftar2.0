@@ -17,7 +17,7 @@ try {
   await mkdir(".sites-runtime", { recursive: true });
   assert.match(process.env.URL || "", /^http:\/\/127\.0\.0\.1:\d+$/);
   await p.goto(process.env.URL);
-  await button("Assign a task");
+  await button("Office tools");
   await p.getByLabel("Deliverable", { exact: true }).selectOption("writing");
   await p
     .getByLabel("Assignment", { exact: true })
