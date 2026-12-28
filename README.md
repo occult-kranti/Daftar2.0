@@ -1,5 +1,9 @@
 # Daftar 2.0 • Donna’s Office
 
+[Open Daftar](https://daftar.occultkranti.com/) · [Try it without signing in](https://daftar.occultkranti.com/guest) · [Account and deployment guide](play/director/PRODUCTION.md)
+
+Choose **Sign in with ChatGPT**, press **T** to open Donna, then select **Account** to configure your own providers and backups. Choose **Assign** for background work. Sign-in does not include model credits.
+
 Daftar is a walkable office for assigning, reviewing and exporting work. Select Donna in Operations, Daisy in Engineering, Arthur in Quality Assurance, Henry in Product Design, Inez in Research or Nora in Finance.
 
 Walk with WASD, arrows or a floor click. On a server-backed floor, press **T** to talk to Donna, **C** for companies or **R** for saved runs. Use **Assign** to send work to the [background queue](play/director/README.md).

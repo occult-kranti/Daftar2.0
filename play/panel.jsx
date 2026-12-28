@@ -171,6 +171,7 @@ function Home() {
         )}
       </div>
       {director&&<Background office={office}/>}
+      {!hasDirector&&document.querySelector('meta[name=daftar-guest]')&&<a className="dd-guest" target="_top" href="/signin-with-chatgpt?returnTo=%2F">Sign in to save projects ↗</a>}
       <Roster />
       <Ledger />
     </>

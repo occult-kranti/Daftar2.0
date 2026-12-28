@@ -1,3 +1,5 @@
+// Pixi's CSP-compatible shader uniforms avoid dynamic code generation.
+import 'pixi.js/unsafe-eval';
 import { feedback } from './feedback.js';
 import { atlas } from './atlas.js';
 import { drawRoom } from './art/index.js';

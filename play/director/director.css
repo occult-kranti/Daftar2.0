@@ -223,3 +223,33 @@ dialog.dd-room[open]{display:flex;flex-direction:column}
  .dd-welcome canvas{display:none}
  .dd-chat .dd-scroll{flex-basis:120px}
 }
+
+/* Private account controls only appear in the signed-in office. */
+.dd-account,.dd-account .dd-credential{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-wrap:anywhere}
+.dd-account .dd-credential{gap:10px;border:1px solid var(--dd-edge);background:#f9f5eb;padding:16px;border-radius:14px;align-content:start}
+.dd-account .dd-credential.dd-qwen{background:var(--dd-wash);border-color:#c7dacd}
+.dd-account .dd-qwen button{justify-self:start}
+.dd-account .dd-providers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dd-account .dd-credential :is(strong,span),.dd-account a{display:flex;align-items:center;gap:6px}
+.dd-account .dd-credential span{font-size:13px;color:var(--dd-green)}
+.dd-account .dd-credential svg,.dd-account a svg{width:17px;height:17px;flex:none}
+.dd-account .dd-credential :is(small,p){font-size:14px}
+.dd-account .dd-choices{display:flex;gap:3px;border-bottom:1px solid var(--dd-edge)}
+.dd-account .dd-choices button{border:0;border-radius:0;background:transparent;border-bottom:3px solid transparent;flex:1}
+.dd-account .dd-choices button[aria-pressed=true]{border-color:var(--dd-green);color:var(--dd-green);background:var(--dd-wash);border-radius:8px 8px 0 0}
+.dd-account .dd-quota{display:grid;grid-template-columns:minmax(0,1fr) 82px auto;gap:10px;align-items:center}
+.dd-account .dd-quota input[type=range]{appearance:auto;accent-color:var(--dd-green);cursor:pointer;padding:0;min-width:0;min-height:28px;background:none;border:0}
+.dd-account button.dd-remove{color:#8a3525;background:transparent;border:0;padding-inline:5px}
+.dd-account .dd-credential input{font-size:16px}
+@media(max-width:730px){
+ .dd-room .dd-tabs:has(button:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
+ .dd-room .dd-tabs:has(button:nth-child(6)) button{font-size:clamp(10px,3vw,12px);padding-inline:0}
+}
+@media(max-width:630px),(min-width:731px) and (max-width:890px){
+ .dd-account .dd-providers{grid-template-columns:minmax(0,1fr)}
+ .dd-account .dd-credential{padding:12px}
+ .dd-account .dd-quota{grid-template-columns:minmax(0,1fr) 80px}
+ .dd-account .dd-quota button{grid-column:1/-1}
+}
+
+.dd-guest{display:block;text-align:center;font-size:14px;color:#005c53;font-weight:700;padding:10px 2px;text-underline-offset:3px;background:#fff5da}

@@ -3,10 +3,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 
-const migration = readFileSync(
-  new URL('./0001_director.sql', import.meta.url),
-  'utf8',
-);
+const migration = ['0001_director', '0002_accounts']
+  .map((name) =>
+    readFileSync(new URL('./' + name + '.sql', import.meta.url), 'utf8'),
+  )
+  .join('\n');
 const execute = Symbol('execute');
 
 export function database() {

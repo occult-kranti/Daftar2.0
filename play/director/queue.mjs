@@ -1,3 +1,4 @@
+import { missionAccess, githubTransport } from './vault.mjs';
 import { roles, promptFor } from '../studio/prompts.mjs';
 import { review } from '../studio/quality.js';
 import { parseBoard, blank, newCard } from '../studio/board.js';
@@ -336,7 +337,11 @@ export async function tick(env, generate, { id, git = publishRun } = {}) {
           board,
           goal: spec.goals?.[phase - 1],
         });
-        result = await generate({ provider, employee, ...prompt });
+        const scoped =
+          env.DAFTAR_PUBLIC === '1'
+            ? await missionAccess(env, m, spec)
+            : undefined;
+        result = await generate({ provider, employee, ...prompt }, scoped);
       }
       const duration = Date.now() - begin;
       must(
@@ -384,11 +389,22 @@ export async function tick(env, generate, { id, git = publishRun } = {}) {
     let receipt = null;
     if (spec.target) {
       try {
-        receipt = await git(env, {
-          id: m.id,
-          target: spec.target,
-          files: [{ path: 'delivery.' + spec.format, content: m.output }],
-        });
+        const shared = env.DAFTAR_PUBLIC === '1';
+        const destination = shared ? await missionAccess(env, m, spec) : env;
+        must(
+          !shared || spec.target.private === true,
+          'Private repository required.',
+          403,
+        );
+        receipt = await git(
+          destination,
+          {
+            id: m.id,
+            target: spec.target,
+            files: [{ path: 'delivery.' + spec.format, content: m.output }],
+          },
+          shared ? githubTransport(destination, env.githubFetch) : undefined,
+        );
       } catch {
         must(
           false,

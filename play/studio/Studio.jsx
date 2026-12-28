@@ -224,7 +224,7 @@ export function Studio({
         model === 'device'
           ? await (
               await import('./device.js')
-            ).prepareDevice(report, signal, hasSite())
+            ).prepareDevice(report, signal, hasSite() || !!document.querySelector('meta[name=daftar-guest]'))
           : (data) => apiTurn(model, headers, data);
       signal.throwIfAborted();
       change({ status: 'Running' }, true);

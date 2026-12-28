@@ -2,6 +2,8 @@ import {usageSummary} from './meter.mjs'
 import React,{useRef,useState,useEffect} from 'react'
 import {createPortal} from 'react-dom'
 import {Building2,ClipboardList,FileText,Network,Plus,Send,MessageCircle,ArrowLeft,PanelsTopLeft,X,ChevronRight,Download,GitBranch,SquarePen,Check,RotateCcw,Timer,Map,Play,Radio,Users} from 'lucide-react'
+import {Account} from './Account.jsx'
+import {UserRound} from 'lucide-react'
 import {Voice} from './Voice.jsx'
 import {Campus} from './Campus.jsx'
 import {CloudBoard} from './CloudBoard.jsx'
@@ -10,8 +12,8 @@ import {download} from '../studio/records.js'
 import './director.css'
 export const hasDirector=!__PORTABLE__||!!document.querySelector('meta[name="daftar-worker"]')
 const personnel=directory.map(([role,name],i)=>({role,name,id:name.toLowerCase(),i:i===5?6:i}))
-const labels={openai:'OpenAI · GPT-5.4 mini',anthropic:'Claude · Haiku 4.5',mixed:'OpenAI Donna + Claude team',local:'Qwen · Office server',office:'Office commands',device:'Qwen · This browser',report:'Project report'}
-const tabs=[['Chat',MessageCircle],['Projects',Building2],['Assign',Network],['Runs',ClipboardList],['Boards',PanelsTopLeft]]
+const labels={archive:'Restored copy',openai:'OpenAI · GPT-5.4 mini',anthropic:'Claude · Haiku 4.5',mixed:'OpenAI Donna + Claude team',local:'Qwen · Office server',office:'Office commands',device:'Qwen · This browser',report:'Project report'}
+const sections=[['Chat',MessageCircle],['Projects',Building2],['Assign',Network],['Runs',ClipboardList],['Boards',PanelsTopLeft]]
 const onDuty=j=>['queued','running','delivering','waiting'].includes(j.state)
 const clock=time=>new Date(time).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const activeKey='daftar.director.project'
@@ -30,6 +32,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
  const [form,edit]=useState(''),[preset,seed]=useState({}),[jobId,view]=useState(null),[job,detail]=useState(null)
  const [brief,draft]=useState(''),[provider,assign]=useState('report'),[team,pickTeam]=useState(['daisy','arthur']),[phases,phase]=useState(12),[rounds,round]=useState(5),[format,ext]=useState('md'),[notes,useNotes]=useState(true),[goals,plan]=useState([]),[target,repo]=useState(null),[publish,grant]=useState(false),[paid,consent]=useState(false)
  const catalog=home?.catalog||[],projects=home?.jobs||[],config=home?.config||{providers:[]},current=catalog.find(p=>p.projectId===pid)||catalog[0]
+ const tabs=config.account?[...sections,['Account',UserRound]]:sections
  const companies=Object.values(catalog.reduce((group,c)=>{group[c.id]??={id:c.id,name:c.name,ceo:c.ceo,projects:0};group[c.id].projects++;return group},{}))
  const runs=projects.filter(j=>j.project===current?.projectId),active=projects.filter(onDuty),providers=config.providers
  const mix=providers.includes('openai')&&providers.includes('anthropic'),report=provider==='report',turns=report?1:phases*rounds*(team.length+1)
@@ -68,9 +71,9 @@ export function Director({Face,headers,request,close,update,localPanel}){
   return()=>{alive=false;clearInterval(id)}
  },[pid,!!request,active.length>0])
  useEffect(()=>{
-   if(!providers.length)return
-   choose(k=>k==='office'?(providers.includes('local')?'local':providers.includes('openai')?'openai':k):k)
-   assign(k=>k==='report'?(mix?'mixed':providers[0]):k)
+   allow(false);consent(false)
+   choose(k=>k==='device'||providers.includes(k)?k:providers.includes('local')?'local':!config.account&&providers.includes('openai')?'openai':'office')
+   assign(k=>providers.includes(k)||k==='mixed'&&mix?k:mix?'mixed':providers[0]||'report')
  },[providers.join()])
  useEffect(()=>{
   if(!request){modal.current?.close();allow(false);consent(false);grant(false);campus(false);openBoard(null);return}
@@ -109,7 +112,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
   advancing.current=true
   api('advance',{id:row.id,projectId:row.project}).then(res=>{advancing.current=false;if(res.worked||res.blocked)refresh().catch(()=>{})}).catch(()=>{advancing.current=false})
  },[home])
- function nav(dest){show(dest);view(null);detail(null);edit('');warn('');consent(false);grant(false)}
+ function nav(dest){allow(false);show(dest);view(null);detail(null);edit('');warn('');consent(false);grant(false)}
  function navigate(id,section='Chat'){switchTo(id);nav(section)}
  function companyForm(mode,data={}){nav('Projects');edit(mode);seed(data)}
  async function saveOrg(e){
@@ -137,6 +140,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
   }
   if((m=q.match(/^(?:open )?(daisy|arthur|henry|inez|nora|donna)(?:’s|'s)? (?:board|whiteboard)[.!]?$/i))){openBoard(m[1].toLowerCase());write('');return true}
   if((m=q.match(/^(?:delegate|assign|run (?:the )?(?:panel|swarm)|task)[: ,]+([\s\S]+)/i))){openAssign(m[1]);write('');return true}
+  if(config.account&&/^(?:open |show )?account[.!]?$/i.test(q)){nav('Account');write('');return true}
   if(/^(?:open |show )?(?:boards|runs|projects|assign)[.!]?$/i.test(q)){nav(q.toLowerCase().includes('project')?'Projects':q.toLowerCase().includes('board')?'Boards':q.toLowerCase().includes('run')?'Runs':'Assign');write('');return true}
   const mode=/^(?:project status|status|portfolio|briefing)[.!]?$/i.test(q)?'office':model
   if(['anthropic','openai'].includes(mode)&&!listen){warn('Approve paid chat first, or choose Office commands.');return false}
@@ -171,7 +175,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
  return createPortal(<>
  <dialog ref={modal} className="dd-room" onKeyDown={e=>{
    if(busy||e.target.closest('input,textarea,select'))return
-   if(e.altKey&&/^[1-5]$/.test(e.key)){e.preventDefault();nav(tabs[+e.key-1][0])}
+   if(e.altKey&&tabs[+e.key-1]){e.preventDefault();nav(tabs[+e.key-1][0])}
    if(e.target.closest('.dd-tabs')&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
      e.preventDefault()
      const i=(tabs.findIndex(([name])=>name===tab)+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1)+tabs.length)%tabs.length
@@ -189,17 +193,20 @@ export function Director({Face,headers,request,close,update,localPanel}){
    <div className={'dd-main '+(tab==='Chat'?'dd-chat':'')} data-tab={tab} key={tab+pid}>
     {error&&<p role="alert">{error}</p>}
     {!current?<p>{error?<button onClick={()=>act(refresh)}>Reconnect</button>:'Opening your office…'}</p>:<>
+    {tab==='Account'&&config.account&&opened&&<Account account={config.account} used={config.used} current={current} api={api} act={act} busy={busy}
+      refresh={refresh} onChange={()=>{repo(null);allow(false);grant(false);consent(false)}}
+      onRestore={id=>navigate(id,'Boards')} onFree={()=>{choose('device');allow(false);nav('Chat')}}/>}
     {tab==='Chat'&&<>
       <div className="dd-between"><h2>Talk to Donna</h2><select aria-label="Chat provider" disabled={busy} value={model} onChange={e=>{choose(e.target.value);allow(false)}}>{['office',...providers,'device'].map(k=><option key={k} value={k}>{labels[k]}</option>)}</select></div>
-      {['anthropic','openai'].includes(model)&&<label className="dd-check"><input type="checkbox" checked={listen} onChange={e=>allow(e.target.checked)}/>Allow paid chat with {labels[model]} including project status and recent messages.</label>}
+      {['anthropic','openai'].includes(model)&&<label className="dd-check"><input type="checkbox" checked={listen} onChange={e=>allow(e.target.checked)}/>Allow paid chat with {labels[model]} for text and voice, including project status and recent messages.</label>}
       <div className="dd-scroll">
        {!messages.length&&<div className="dd-welcome"><Face i={6} size={62}/><h3>{current.title}</h3><p>Ask for a project update, create a company or give the team a brief. You’ll review the assignment before it starts.</p></div>}
        {messages.map(m=><div key={m.id} className={'dd-msg '+m.role}><strong>{m.role==='donna'?'Donna':m.role==='device'?'Donna · Qwen':'You'}</strong>{m.text}{m.role==='manager'&&<button onClick={()=>openAssign(m.text)}>Use as brief <ChevronRight/></button>}</div>)}
        {busy&&<p role="status">{label}</p>}<div ref={chatEnd}/>
       </div>
       <div className="dd-short"><button disabled={busy} onClick={()=>send('Project status').catch(()=>{})}>Project status</button><button disabled={busy} onClick={()=>companyForm('project')}><Plus/>Project</button><button disabled={busy} onClick={()=>openAssign(text)}>Assign task <ChevronRight/></button></div>
-      <form className="dd-input" onSubmit={e=>{e.preventDefault();send(text).catch(()=>{})}}><textarea aria-label="Message Donna" maxLength={3000} placeholder="Ask Donna or give a command…" value={text} onChange={e=>write(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send(text).catch(()=>{})}}}/><button className="dd-go" aria-label="Send message" disabled={busy||!text.trim()}><Send/></button></form>
-      <Voice onTranscript={send} reply={reply} enabled={opened} busy={busy}/>
+      <form className="dd-input" onSubmit={e=>{e.preventDefault();send(text).catch(()=>{})}}><textarea autoComplete="off" aria-label="Message Donna" maxLength={3000} placeholder="Ask Donna or give a command…" value={text} onChange={e=>write(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send(text).catch(()=>{})}}}/><button className="dd-go" aria-label="Send message" disabled={busy||!text.trim()}><Send/></button></form>
+      <Voice key={model} onTranscript={send} reply={reply} enabled={opened&&(!['openai','anthropic'].includes(model)||listen)} busy={busy}/>
       <div className="dd-hint">{model==='device'?'First use downloads 491 MB. Chat history saves to your project.':model==='office'?'Commands and reports work without a paid model. Choose Qwen for free AI chat.':'Messages are saved to this project.'}</div>
     </>}
     {tab==='Projects'&&<>
@@ -232,7 +239,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
        {isPaid&&<label className="dd-check"><input type="checkbox" checked={paid} onChange={e=>consent(e.target.checked)}/>Approve {turns} paid calls to {labels[provider]} with the brief, selected notes and handoffs. Up to 512 output tokens per call. Remaining today: {Math.max(0,config.limit-config.used)}.</label>}
       </>}
       {config.git?<><button onClick={()=>act(async()=>{repo(target?null:await api('repo',{projectId:pid}));grant(false)})}><GitBranch/>{target?'Remove Git export':'Review Git destination'}</button>
-      {target&&<label className="dd-check"><input type="checkbox" checked={publish} onChange={e=>grant(e.target.checked)}/>Publish the final file automatically to a new branch of {target.repo} ({target.private?'private':'PUBLIC'}) at {target.sha.slice(0,8)}. May trigger workflows.</label>}</>:<p className="dd-hint">Automatic Git branches need a server-side repository token and destination.</p>}
+      {target&&<label className="dd-check"><input type="checkbox" checked={publish} onChange={e=>grant(e.target.checked)}/>Publish the final file automatically to a new branch of {target.repo} ({target.private?'private':'PUBLIC'}) at {target.sha.slice(0,8)}. May trigger workflows.</label>}</>:<p className="dd-hint">{config.account?'Connect a private GitHub repository in Account to publish a branch.':'Automatic Git branches need a server-side repository token and destination.'}</p>}
       <p className="dd-hint">{__PORTABLE__?'Background work is saved to your project. The next queue check resumes pending turns.':'The local server must stay running.'} Each turn has a two-minute deadline. Work above today’s allowance resumes after midnight UTC.</p>
       <button className="dd-go" disabled={busy||!!target&&!publish||!report&&(team.length<2||!brief.trim()||!/^[a-z0-9]{1,12}$/.test(format)||isPaid&&!paid)} onClick={launch}><Play/>{report?'Queue report':'Queue assignment'}</button>
     </>}
@@ -248,7 +255,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
       {['blocked','review','running','queued','waiting'].includes(job.state)&&<button disabled={busy} onClick={()=>control('cancel')}>Cancel remaining work</button>}
       {job.output&&<><pre>{job.output}</pre><div className="dd-actions"><button className="dd-go" onClick={()=>download([{path:'delivery.'+job.spec.format,content:job.output}])}><Download/> Download</button><button onClick={()=>openBoard('donna')}>Donna’s board</button></div></>}
       {job.receipt&&<a target="_blank" rel="noreferrer" href={JSON.parse(job.receipt).url}>Open GitHub branch ↗</a>}
-      <h3>Handoffs</h3>{[...job.handoffs].reverse().map(h=><details key={h.step}><summary>{employeeName(h.employee)} · Phase {h.phase} / Round {h.round} · {labels[h.provider]} · {(h.duration/1000).toFixed(1)}s</summary><pre>{h.text}</pre></details>)}
+      {job.spec.provider==='archive'?<p>Restored from a saved project snapshot. No live work or publishing permission was copied.</p>:<h3>Handoffs</h3>}{[...job.handoffs].reverse().map(h=><details key={h.step}><summary>{employeeName(h.employee)} · Phase {h.phase} / Round {h.round} · {labels[h.provider]} · {(h.duration/1000).toFixed(1)}s</summary><pre>{h.text}</pre></details>)}
     </>)}
     </>}
    </div>

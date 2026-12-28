@@ -1,3 +1,4 @@
+import { reserveTurn } from '../director/vault.mjs';
 import { director, readJson } from '../director/api.mjs';
 // Private ChatGPT Site. Browser generation never sends the brief or board to the host.
 const weights =
@@ -26,33 +27,52 @@ function capacity(env) {
 }
 export async function route(req, env, assets, remote = fetch, ctx) {
   const url = new URL(req.url);
+  const shared = env.DAFTAR_PUBLIC === '1';
   const userID = req.headers.get('oai-authenticated-user-id')?.trim();
   if (url.pathname.startsWith('/api/director/')) {
-    const limit = capacity(env);
+    const limit = shared ? 0 : capacity(env);
     const config = {
       limit,
       providers: limit
         ? Object.keys(providers).filter((k) => !!env[providers[k].key])
         : [],
     };
-    const generate = async (input) => {
-      const res = await providerTurn({ ...input, consent: true }, env, remote);
+    const generate = async (input, scoped) => {
+      if (shared && scoped?.DAFTAR_PUBLIC !== '1')
+        throw Error('Missing account context.');
+      const res = await providerTurn(
+        { ...input, consent: true },
+        shared ? scoped : env,
+        remote,
+      );
       const result = await res.json();
       if (!res.ok)
         throw Object.assign(Error(result.error), { status: res.status });
       return result;
     };
-    return director(req, env, ctx, generate, config);
+    const runtime = shared
+      ? {
+          DAFTAR_PUBLIC: '1',
+          DB: env.DB,
+          DAFTAR_DAILY_TURNS: env.DAFTAR_DAILY_TURNS,
+          DAFTAR_INBOX: env.DAFTAR_INBOX,
+          OPENAI_API_KEY: env.OPENAI_API_KEY,
+          DAFTAR_QUEUE_KEY: env.DAFTAR_QUEUE_KEY,
+          DAFTAR_VAULT_KEY: env.DAFTAR_VAULT_KEY,
+          githubFetch: remote,
+        }
+      : env;
+    return director(req, runtime, ctx, generate, config);
   }
   if (url.pathname === '/api/studio/health') {
     return json({
       engine: 'daftar-panel-v3',
       turnSeconds: 120,
       providers:
-        userID && capacity(env)
+        !shared && userID && capacity(env)
           ? Object.keys(providers).filter((k) => !!env[providers[k].key])
           : [],
-      limit: userID ? capacity(env) : 0,
+      limit: !shared && userID ? capacity(env) : 0,
     });
   }
   if (url.pathname === '/api/weights' && req.method === 'GET') {
@@ -67,6 +87,7 @@ export async function route(req, env, assets, remote = fetch, ctx) {
     });
   }
   if (url.pathname === '/api/studio/turn') {
+    if (shared) return json({ error: 'Use your signed-in office.' }, 403);
     if (
       !userID ||
       req.method !== 'POST' ||
@@ -132,11 +153,14 @@ export async function providerTurn(
   )
     return json({ error: 'Invalid turn' }, 422);
   // Consume an atomic daily allowance before transmission. Ambiguous failures count.
-  const allowance = await env.DB.prepare(
-    "INSERT INTO panel_usage(day,calls) VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET calls=calls+1 WHERE calls < ? RETURNING calls",
-  )
-    .bind(limit)
-    .first();
+  const allowance =
+    env.DAFTAR_PUBLIC === '1'
+      ? await reserveTurn(env)
+      : await env.DB.prepare(
+          "INSERT INTO panel_usage(day,calls) VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET calls=calls+1 WHERE calls < ? RETURNING calls",
+        )
+          .bind(limit)
+          .first();
   if (!allowance)
     return json({ error: 'Daily provider turn limit reached.' }, 429);
   const anthropic = provider === 'anthropic';
