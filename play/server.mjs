@@ -1,3 +1,4 @@
+import { handleDirector, startDirector } from './director/node.mjs';
 import { handleTurn } from './studio/turn.mjs';
 import { handleGit } from './studio/git-local.mjs';
 import { classic } from './office.mjs';
@@ -9,6 +10,11 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 const server = http.createServer(async (req, res) => {
   try {
+    if (
+      req.url.startsWith('/api/director/') &&
+      (await handleDirector(req, res, actor(req)))
+    )
+      return;
     if (
       req.url.startsWith('/api/studio/git/') &&
       (await handleGit(req, res, actor(req)))
@@ -82,6 +88,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 attach(server, { validate: inspect, path: process.env.DAFTAR_FLOOR_DB });
+server.once('listening', () => {
+  const stop = startDirector();
+  server.once('close', () => {
+    void stop();
+  });
+});
 server.listen(
   Number(process.env.PORT || 3031),
   process.env.CODEX_PREVIEW_HOST ? '0.0.0.0' : '127.0.0.1',

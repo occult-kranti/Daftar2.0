@@ -1,3 +1,4 @@
+import { Director, hasDirector } from './director/Director.jsx';
 import { Studio } from './studio/Studio.jsx';
 import { sound, variant, track } from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -6,6 +7,7 @@ import { create } from 'zustand';
 import { ids, names, depts } from './staff.js';
 import { drawPortrait, TRIM } from './art/index.js';
 import {
+  Map as CampusMap,
   Network,
   PanelsTopLeft,
   Blocks,
@@ -95,11 +97,38 @@ function Roster() {
     </>
   );
 }
+const desk=(tab,extra={})=>set({director:{tab,...extra}});
+function FloorOffice({office}) {
+  return <>
+    <label className="dd-address" title={office?.label+' · '+office?.title}>
+      <span>{office?.label||'Daftar'}</span>
+      <select aria-label="Office project" value={office?.projectId||''}
+        disabled={!office?.catalog?.length}
+        onChange={e=>desk('Chat',{switchProject:e.target.value})}>
+        {!office?.catalog?.length&&<option value="">Main office</option>}
+        {office?.catalog?.map(p=><option key={p.projectId} value={p.projectId}>{p.title} · {p.name}</option>)}
+      </select>
+    </label>
+    <button className="dd-campus" aria-label="Campus" title="Campus (C)" onClick={()=>desk('Projects',{campus:true})}><CampusMap/><span>Campus</span></button>
+  </>
+}
+function Background({office}){
+ const current=office?.lead
+ if(!office)return null
+ return <button className="dd-background" onClick={()=>desk('Runs',{jobId:current?.id})}>
+  <ClipboardList/>
+  <span><b>{current?current.state==='blocked'?'Needs attention':current.state==='review'?'Ready to review':office.active+' active in background':'Background runs'}</b>
+  <em>{current?current.cursor+' / '+current.total+' turns · '+current.brief:office.done?office.done+' completed · View history':'No active assignments'}</em>
+  {current&&<progress max={current.total} value={current.cursor}/>}</span>
+  <ChevronRight/>
+ </button>
+}
 function Home() {
-  const { role, features } = useOffice();
+  const {role,office}=useOffice();
+  const director=role==='manager'&&hasDirector
   return (
     <>
-      <div className="dispatch">
+      <div className={director?'dispatch dd-dispatch':'dispatch'}>
         <div className="row">
           <Face i={6} size={60} />
           <div>
@@ -109,13 +138,17 @@ function Home() {
         </div>{' '}
         {role === 'manager' ? (
           <>
+            {director?<><p>Check on a project, leave a brief or put the team to work.</p>
+            <button className="dd-talk" aria-label="Talk to Donna" aria-keyshortcuts="T" title="Talk to Donna (T)" onClick={()=>desk('Chat')}><MessageCircle/>Talk to Donna <kbd aria-hidden>T</kbd></button>
+            <div className="dd-pair">
+             <button onClick={()=>desk('Assign')}><Network/>Assign</button>
+             <button onClick={()=>desk('Boards')}><PanelsTopLeft/>Boards</button>
+            </div></>:<>
             <div className="engine">AI office · 2 min per turn</div>
-            <p>
-              Give me a brief. I’ll run the team and bring back a file for
-              review.
-            </p>
+            <p>Give me a brief. I’ll run the team and bring back a file for review.</p></>}
+            <div className={director?'dd-pair dd-legacy':undefined}>
             <button
-              className="primary"
+              className={director?'dd-panel':'primary'}
               onClick={() => set({ studio: { tab: 'Brief' } })}
             >
               <Network />
@@ -131,11 +164,13 @@ function Home() {
               <Plus />
               Office tools
             </button>
+            </div>
           </>
         ) : (
           <p>Explore the studio and inspect your team’s work.</p>
         )}
       </div>
+      {director&&<Background office={office}/>}
       <Roster />
       <Ledger />
     </>
@@ -151,8 +186,20 @@ function App() {
     role,
     studio,
     studioRun,
+    director,
+    office,
     features,
   } = useOffice();
+  useEffect(() => {
+    if(!hasDirector||role!=='manager')return;
+    const follow=()=>{
+      const match=location.hash.match(/^#run=([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/);
+      if(match)desk('Runs',{linkedRun:match[1]});
+    };
+    follow();
+    window.addEventListener('hashchange',follow);
+    return ()=>window.removeEventListener('hashchange',follow);
+  },[role]);
   useEffect(() => {
     if (__PORTABLE__) {
       set({ features: { portable: true } });
@@ -165,7 +212,7 @@ function App() {
   }, []);
   return (
     <>
-      <header>
+      <header className={hasDirector?'dd-header':undefined}>
         <b className="logo" title="Daftar 2.0">
           <Blocks />
           Daftar<sup>2.0</sup>
@@ -201,6 +248,7 @@ function App() {
           {role}
         </div>
       </header>
+      {hasDirector&&role==='manager'&&<Director Face={Face} headers={api.headers} request={director} close={()=>set({director:null})} update={office=>set({office})} localPanel={payload=>set({director:null,studio:{tab:'Brief',device:true,...payload}})}/>}
       <Studio
         Face={Face}
         headers={api.headers}
@@ -211,10 +259,8 @@ function App() {
         update={(studioRun) => set({ studioRun })}
       />
       <Returns />
-      <div className="floorbar">
-        <label>
-          <i /> MAIN OFFICE
-        </label>
+      <div className={'floorbar'+(hasDirector&&role==='manager'?' dd-floorbar':'')}>
+        {hasDirector&&role==='manager'?<FloorOffice office={office}/>:<label><i /> MAIN OFFICE</label>}
         <button
           disabled={role !== 'manager'}
           className={build ? 'chosen' : ''}
@@ -240,7 +286,11 @@ function App() {
         </button>
       </div>
       <Guide />
-      <aside data-layout={variant}>
+      <aside className={hasDirector?'dd-sidebar':undefined} data-layout={variant}>
+        {hasDirector&&role==='manager'&&(focus!=null||view!=='Floor')&&<div className="dd-return">
+          <button onClick={()=>desk('Chat')}><MessageCircle/>Talk to Donna</button>
+          <button onClick={()=>desk('Runs')}><ClipboardList/>{office?.active?office.active+' active':'Runs'}</button>
+        </div>}
         {studioRun && (
           <button
             className="studio-resume"
@@ -352,9 +402,10 @@ function Details({ i }) {
             <Network />
             {who === 'donna' ? 'Donna solo' : 'Run panel'}
           </button>
+          {hasDirector&&<button onClick={()=>desk('Boards',{board:who})}><PanelsTopLeft/>Project board</button>}
           <button onClick={() => set({ studio: { board: who } })}>
             <PanelsTopLeft />
-            Whiteboard
+            {hasDirector?'Device board':'Whiteboard'}
           </button>
         </div>
       )}
@@ -1192,6 +1243,7 @@ function Guide() {
             zoom. Select a teammate from the floor or roster.
           </p>
           <ol>
+            {hasDirector&&<li>Press T to talk to Donna, C to visit the campus or R to check background runs. Project boards are shared with the office. Device boards stay in this browser.</li>}
             <li>
               Press N to start a panel. Pick two to five specialists or run
               Donna solo.

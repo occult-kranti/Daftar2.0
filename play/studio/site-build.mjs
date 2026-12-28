@@ -1,3 +1,4 @@
+import {build} from 'esbuild'
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
@@ -39,11 +40,11 @@ await writeFile(
   root + '/drizzle/0000_panel.sql',
   'CREATE TABLE panel_usage(day TEXT PRIMARY KEY, calls INTEGER NOT NULL);\n',
 );
-await writeFile(
-  root + '/server/index.js',
-  (await readFile('play/studio/site-worker.mjs', 'utf8')) +
-    '\nconst assets=' +
-    JSON.stringify(assets) +
-    ';\nexport default {fetch(req,env){return route(req,env,assets)}};\n',
-);
+await writeFile(root+'/drizzle/0001_director.sql',await readFile('play/director/0001_director.sql'))
+const worker=await build({stdin:{contents:`import {route} from './play/studio/site-worker.mjs'
+const assets=${JSON.stringify(assets)}
+export default {fetch(req,env,ctx){return route(req,env,assets,fetch,ctx)}}`,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',target:'es2022'})
+await writeFile(root+'/server/index.js',worker.outputFiles[0].contents)
 console.log('Worker bytes', (await readFile(root + '/server/index.js')).length);
+await mkdir(root+'/drizzle/meta',{recursive:true})
+await writeFile(root+'/drizzle/meta/_journal.json',await readFile('play/director/journal.json'))

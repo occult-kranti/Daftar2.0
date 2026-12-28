@@ -1,0 +1,407 @@
+dialog.campus {
+  --cp-ink: #20363b;
+  --cp-paper: #fff9ed;
+  inset: 0;
+  position: fixed;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  background: var(--cp-paper);
+  color: var(--cp-ink);
+  font:
+    500 15px/1.2 'DM Sans Variable',
+    system-ui,
+    sans-serif;
+}
+dialog.campus[open] {
+  display: flex;
+  flex-direction: column;
+}
+.campus::backdrop {
+  background: #182d37;
+}
+.campus button,
+.cp-select {
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 43px;
+  min-width: 43px;
+  padding: 0 13px;
+  border: 1px solid #bac0b7;
+  background: var(--cp-paper);
+  color: inherit;
+  font:
+    700 14px 'DM Sans Variable',
+    system-ui,
+    sans-serif;
+  border-radius: 10px;
+}
+.campus button:focus-visible,
+.cp-select:focus-within {
+  outline: 3px solid #e67926;
+  outline-offset: 2px;
+}
+.campus button:hover:not(:disabled),
+.cp-select:hover {
+  filter: brightness(0.95);
+}
+.campus button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.campus button svg,
+.cp-hint svg,
+.cp-select svg,
+.cp-route svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.2;
+}
+.cp-top,
+.cp-brand,
+.cp-route,
+.cp-hint,
+.cp-footer,
+.cp-controls,
+.cp-actions,
+.cp-detail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cp-top,
+.cp-footer {
+  position: relative;
+  z-index: 2;
+  padding: 13px clamp(15px, 3vw, 48px);
+}
+.cp-top {
+  border-bottom: 2px solid;
+  padding-top: max(13px, env(safe-area-inset-top));
+}
+.cp-brand strong,
+.cp-detail strong {
+  font:
+    700 23px/1.15 'Space Grotesk Variable',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.85px;
+}
+.cp-brand svg {
+  width: 40px;
+  height: 40px;
+  background: #ffca58;
+  border: 2px solid;
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 2px;
+}
+.cp-route {
+  margin-left: 12px;
+  padding-left: 20px;
+  border-left: 1px solid #ccc5b6;
+  font:
+    500 13px 'IBM Plex Mono',
+    monospace;
+  gap: 6px;
+  color: #55645f;
+}
+.cp-select {
+  margin-left: auto;
+  position: relative;
+}
+.cp-select select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+  font-size: 16px;
+}
+.campus button.cp-close,
+.cp-controls button {
+  padding: 0;
+}
+.cp-map {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #91b968;
+  isolation: isolate;
+}
+.cp-map > canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  image-rendering: pixelated;
+  outline: none;
+  touch-action: manipulation;
+}
+.campus button.cp-sign {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: min(255px, 68vw);
+  padding: 6px 12px 6px 7px;
+  gap: 10px;
+  border: 2px solid var(--cp-ink);
+  box-shadow:
+    0 4px #16282fc9,
+    0 6px 12px #18272c44;
+  text-align: left;
+  white-space: nowrap;
+}
+.cp-sign > span {
+  display: grid;
+  place-items: center;
+  color: #192e31;
+  flex-shrink: 0;
+  width: 35px;
+  height: 35px;
+  border-radius: 6px;
+  font:
+    600 15px 'IBM Plex Mono',
+    monospace;
+  border: 1.5px solid #192e31;
+}
+.cp-sign > div,
+.cp-detail > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.cp-sign b,
+.cp-sign > div span,
+.cp-detail strong,
+.cp-detail span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cp-sign b {
+  font:
+    700 17px/1.16 'Space Grotesk Variable',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.4px;
+}
+.cp-sign > div span {
+  font-size: 12px;
+  font-weight: 500;
+}
+.campus button.cp-current {
+  background: var(--cp-ink);
+  color: #fff8e3;
+  border-color: #ffd361;
+}
+.cp-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  font:
+    600 13px 'DM Sans Variable',
+    sans-serif;
+  white-space: nowrap;
+  gap: 8px;
+  background: #18323aee;
+  color: #fff9ed;
+  border: 1px solid #faf2dd80;
+  border-radius: 9px;
+  padding: 8px 13px;
+  box-shadow: 0 2px 0 #152c3877;
+}
+.cp-hint svg {
+  color: #ffce62;
+}
+.cp-mobile {
+  display: none;
+}
+.cp-footer {
+  border-top: 2px solid;
+  gap: 22px;
+  padding-bottom: max(15px, env(safe-area-inset-bottom));
+}
+.cp-controls {
+  gap: 6px;
+  padding-right: 20px;
+  border-right: 1px solid #d1c6b1;
+}
+.cp-detail {
+  flex: 1;
+  min-width: 0;
+}
+.cp-detail canvas {
+  border-radius: 10px;
+  border: 1px solid #282e3029;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+.cp-detail strong {
+  font-size: 20px;
+}
+.cp-detail span {
+  font-size: 14px;
+  color: #53645f;
+}
+.cp-detail i {
+  margin: 0 3px;
+}
+.cp-actions {
+  gap: 10px;
+}
+.campus button.cp-visit {
+  background: #ffca58;
+  border: 1.5px solid;
+  box-shadow: 0 2px;
+  font-size: 15px;
+  padding: 0 18px;
+}
+@media (max-width: 780px) {
+  .cp-route,
+  .cp-desktop,
+  .cp-actions .cp-walk {
+    display: none;
+  }
+  .cp-mobile {
+    display: inline;
+  }
+  .cp-footer {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .cp-detail {
+    min-width: 140px;
+    order: -1;
+  }
+  .cp-controls {
+    border: 0;
+    padding: 0;
+  }
+  .cp-actions {
+    margin-left: auto;
+  }
+  .cp-brand strong {
+    font-size: 19px;
+  }
+  .cp-top {
+    gap: 8px;
+  }
+  .cp-brand {
+    gap: 8px;
+  }
+  .cp-hint {
+    bottom: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .cp-top {
+    padding: 9px 10px;
+    padding-top: max(9px, env(safe-area-inset-top));
+  }
+  .cp-select {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .cp-brand svg {
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+  }
+  .cp-footer {
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    align-items: center;
+  }
+  .cp-detail {
+    flex-basis: 100%;
+  }
+  .cp-detail strong {
+    font-size: 19px;
+  }
+  .cp-detail span {
+    font-size: 13px;
+  }
+  .cp-actions {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .campus button.cp-visit {
+    width: 100%;
+    max-width: 210px;
+  }
+  .campus button.cp-sign {
+    max-width: min(60vw, 216px);
+    min-height: 38px;
+    padding: 4px 9px 4px 5px;
+  }
+  .cp-sign b {
+    font-size: 15px;
+  }
+  .cp-sign > span {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+  .cp-hint {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 370px) {
+  .cp-brand svg {
+    display: none;
+  }
+  .cp-brand strong {
+    font-size: 17px;
+  }
+}
+@media (max-height: 520px) {
+  .cp-top,
+  .cp-footer {
+    padding-top: 4px;
+    padding-bottom: 5px;
+  }
+  .cp-hint,
+  .cp-sign > div span {
+    display: none;
+  }
+  .campus button.cp-sign {
+    min-height: 30px;
+    padding: 2px 6px;
+    max-width: 165px;
+  }
+  .cp-sign > span {
+    height: 24px;
+    width: 24px;
+  }
+  .cp-sign b {
+    font-size: 13px;
+  }
+  .cp-detail canvas {
+    display: none;
+  }
+  .cp-detail {
+    flex: 1;
+    min-width: 90px;
+  }
+  .cp-detail strong {
+    font-size: 15px;
+  }
+  .campus button.cp-visit {
+    max-width: 140px;
+    padding: 0 6px;
+  }
+}

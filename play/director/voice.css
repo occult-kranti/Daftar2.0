@@ -1,0 +1,113 @@
+.dv-voice {
+  --dv-ink: #213b3b;
+  --dv-mint: #1f665c;
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--dv-ink);
+  font:
+    500 13px/1.4 'DM Sans Variable',
+    system-ui,
+    sans-serif;
+}
+.dv-voice .dv-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.dv-voice .dv-controls button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  min-width: 42px;
+  padding: 0 12px;
+  border: 1px solid #b9c3b8;
+  color: var(--dv-ink);
+  background: #fffdf6;
+  border-radius: 11px;
+  font:
+    700 14px/1.2 'DM Sans Variable',
+    system-ui,
+    sans-serif;
+  touch-action: manipulation;
+  cursor: pointer;
+  user-select: none;
+}
+.dv-voice .dv-controls button.dv-icon {
+  padding: 0;
+}
+.dv-voice .dv-controls button.dv-mic {
+  background: #ffce63;
+  border: 1.5px solid var(--dv-ink);
+  box-shadow: 0 2px 0 var(--dv-ink);
+  min-width: 98px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.dv-voice .dv-controls button svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.2;
+  flex-shrink: 0;
+}
+.dv-voice .dv-controls button[aria-pressed='true'] {
+  background: #d9eddd;
+  border-color: var(--dv-mint);
+  color: #1c5149;
+}
+.dv-voice .dv-controls button.dv-mic[aria-pressed='true'] {
+  background: var(--dv-mint);
+  color: #fffdf5;
+  box-shadow: none;
+  opacity: 1;
+}
+.dv-voice .dv-controls button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.dv-voice .dv-controls button:focus-visible {
+  outline: 3px solid #c36623;
+  outline-offset: 2px;
+}
+.dv-voice .dv-hint {
+  margin-top: 8px;
+}
+.dv-voice .dv-privacy {
+  color: #5d6860;
+  font-size: 12px;
+}
+.dv-voice .dv-draft {
+  background: #f2efe1;
+  border-left: 3px solid var(--dv-mint);
+  padding: 6px 10px;
+  max-height: 80px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+}
+.dv-voice[data-phase='listening'] .dv-hint {
+  font-weight: 700;
+  color: #1d6458;
+}
+@container (max-width:355px) {
+  .dv-voice .dv-controls {
+    gap: 5px;
+  }
+  .dv-voice .dv-controls button {
+    font-size: 13px;
+    min-width: 39px;
+    min-height: 42px;
+    gap: 4px;
+    padding: 0 7px;
+  }
+  .dv-voice .dv-controls button.dv-mic {
+    min-width: 81px;
+  }
+  .dv-voice .dv-controls button svg {
+    width: 17px;
+    height: 17px;
+  }
+}

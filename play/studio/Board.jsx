@@ -90,13 +90,18 @@ function Mark({ item, id, k }) {
     </g>
   );
 }
-export function Board({ employee, onClose }) {
+export function Board({ employee, onClose, project }) {
   return createPortal(
-    <Workspace key={employee} employee={employee} onClose={onClose} />,
+    <Workspace
+      key={employee}
+      employee={employee}
+      onClose={onClose}
+      project={project}
+    />,
     document.body,
   );
 }
-function Workspace({ employee, onClose }) {
+function Workspace({ employee, onClose, project }) {
   const dialog = useRef(),
     stage = useRef(),
     portrait = useRef(),
@@ -108,6 +113,7 @@ function Workspace({ employee, onClose }) {
   const name = directory[index]?.[1] || employee;
   const [error, setError] = useState('');
   const [board, setBoard] = useState(() => {
+    if (project) return project.initial;
     try {
       return readBoard(employee);
     } catch {
@@ -130,7 +136,8 @@ function Workspace({ employee, onClose }) {
     setBoard(next);
     if (save && !unreadable.current) {
       try {
-        writeBoard(employee, next);
+        if (project) project.onChange(next);
+        else writeBoard(employee, next);
         setError('');
       } catch (e) {
         setError(
@@ -209,8 +216,8 @@ function Workspace({ employee, onClose }) {
         setError('Saved board unavailable. Changes here will not be stored.');
       }
     }
-    reload();
-    const off = watchBoard(employee, reload);
+    if (!project) reload();
+    const off = project ? null : watchBoard(employee, reload);
     const el = stage.current;
     function wheel(e) {
       if (e.target.matches('textarea') && !e.ctrlKey && !e.metaKey) return;
@@ -221,7 +228,7 @@ function Workspace({ employee, onClose }) {
     }
     el.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      off();
+      off?.();
       el.removeEventListener('wheel', wheel);
       modal.close();
     };
@@ -395,7 +402,7 @@ function Workspace({ employee, onClose }) {
   return (
     <dialog
       ref={dialog}
-      className="wb"
+      className={project ? 'wb wb-project' : 'wb'}
       aria-label={name + '’s whiteboard'}
       onKeyDown={keydown}
       onCancel={(e) => {
@@ -413,7 +420,10 @@ function Workspace({ employee, onClose }) {
         />
         <div className="wb-title">
           <strong>{name}’s whiteboard</strong>
-          <span>{directory[index]?.[0]} · Local board</span>
+          <span>
+            {directory[index]?.[0]} ·{' '}
+            {project ? 'Project board' : 'Local board'}
+          </span>
         </div>
         <div className="wb-group">
           <Button
@@ -477,6 +487,13 @@ function Workspace({ employee, onClose }) {
           </div>
         )}
       </div>
+      {project?.toolbar({
+        download,
+        importItems(next) {
+          commit(next);
+          fit();
+        },
+      })}
       <div
         className={'wb-stage wb-' + tool}
         ref={stage}

@@ -105,7 +105,7 @@ export function Studio({
   const turns = (team.length + 1) * phases * rounds;
   const selected = [...team, 'donna'];
   useEffect(() => {
-    if (local) choose('local');
+    if (local&&!request?.device) choose('local');
   }, [local]);
   useEffect(() => {
     if (hasSite())
@@ -127,7 +127,12 @@ export function Studio({
       ref.current?.close();
       return;
     }
-    if (request.person && !busy) {
+    if (request.device) {
+      choose('device');consent(false);toggleBoards(false);say('')
+      write(request.brief||'');pick(request.agents||['daisy','arthur'])
+      ext(request.format||'md');round(request.rounds||1);phase(request.phases||1);plan(request.goals||[])
+      show('Brief')
+    } else if (request.person && !busy) {
       const id = request.person;
       pick(id === 'donna' ? [] : [id, id === 'arthur' ? 'daisy' : 'arthur']);
       show('Brief');
@@ -287,7 +292,7 @@ export function Studio({
         <div className="ds-top">
           <Face i={6} size={42} />
           <div>
-            <small>OPERATIONS</small>
+            <small>{request?.device?'ON THIS DEVICE':'OPERATIONS'}</small>
             <b>Donna’s agent panel</b>
           </div>
           <button onClick={close} aria-label="Back to office">
@@ -427,8 +432,8 @@ export function Studio({
                         .filter(
                           (k) =>
                             k === 'device' ||
-                            (k === 'local' && local) ||
-                            available.includes(k),
+                            (!request?.device&&((k === 'local' && local) ||
+                            available.includes(k))),
                         )
                         .map((k) => (
                           <option key={k} value={k}>
@@ -513,7 +518,7 @@ export function Studio({
                       checked={useBoards}
                       onChange={(e) => toggleBoards(e.target.checked)}
                     />{' '}
-                    Include each agent’s board notes
+                    Include each agent’s device board notes
                   </label>
                 </div>
               </div>

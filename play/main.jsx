@@ -342,8 +342,13 @@ function walk(x, y) {
   path = route(layout, start, [x, y], info.cells).slice(1);
   if (!path.length) notify('Choose a clear floor tile');
 }
+import { hasDirector } from './director/Director.jsx';
 window.onkeydown = (e) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open]') || e.defaultPrevented || e.isComposing) return;
+  if(hasDirector && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !e.target.closest?.('textarea,input,select,[contenteditable]') && useOffice.getState().role==='manager') {
+    const dest={t:{tab:'Chat'},c:{tab:'Projects',campus:true},r:{tab:'Runs'}}[e.key.toLowerCase()]
+    if(dest){e.preventDefault();useOffice.setState({director:dest});return}
+  }
   if (
     e.key.toLowerCase() === 'n' &&
     !e.metaKey &&
