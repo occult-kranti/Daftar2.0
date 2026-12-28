@@ -37,7 +37,7 @@ function delivery(row) {
 // Filter complete outputs before clipping so an excerpt cannot split a
 // credential. Skip the entire artifact on a hit, including adjacent lines.
 // No key, approval, request text, or provider metadata enters the result.
-function safeResult(text, scope) {
+export function safeResult(text, scope) {
   const normalized = text.replace(/[\p{Cf}\p{Cc}]/gu, '');
   const values = [
     scope.OPENAI_API_KEY,

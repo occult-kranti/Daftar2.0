@@ -28,7 +28,7 @@ function phaseOf(job){
  const rounds=job.rounds||job.spec.rounds,pass=Math.floor(Math.min(job.total-1,job.cursor)/size)
  return 'Phase '+(1+Math.floor(pass/rounds))+' · Round '+(1+pass%rounds)
 }
-export function Director({Face,headers,request,close,update,localPanel}){
+export function Director({Face,headers,request,close,update,localPanel,canvasBridge}){
  const atlas=document.body.dataset.office==='atlas'
  const followed=useRef(),modal=useRef(),chatEnd=useRef(),lock=useRef(false),seq=useRef(0),advancing=useRef(false)
  const [home,setHome]=useState(null),[pid,select]=useState(rememberedOffice),[tab,show]=useState('Chat'),[error,warn]=useState(''),[busy,wait]=useState(false)
@@ -55,7 +55,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
    resetSharing();seq.current++;select(id);try{localStorage.setItem(activeKey,id)}catch{};detail(null);view(null);warn('');log([]);answer('');write('');edit('');draft('');plan([]);consent(false);grant(false);repo(null);allow(false)
  }
  async function refresh(){
-  const n=++seq.current,h=await api('home')
+  const n=++seq.current,h=await api('home',atlas?{canvas:true,projectId:pid}:{})
   if(n!==seq.current)return
   setHome(h)
   const current=h.catalog.find(p=>p.projectId===pid)||h.catalog[0]
@@ -63,14 +63,23 @@ export function Director({Face,headers,request,close,update,localPanel}){
   const jobs=h.jobs.filter(onDuty)
   const scoped=h.jobs.filter(j=>j.project===current?.projectId)
   const active=scoped.filter(onDuty)
-  update({runs:scoped,account:!!h.config.account,git:h.config.git,providers:h.config.providers,projectId:current?.projectId,catalog:h.catalog,label:current?.name,title:current?.title,ceo:current?.ceo,active:active.length,done:scoped.filter(j=>j.state==='done').length,lead:scoped.find(j=>['blocked','review'].includes(j.state))||active[0]})
+  update({runs:scoped,checkedAt:Date.now(),account:!!h.config.account,git:h.config.git,providers:h.config.providers,projectId:current?.projectId,catalog:h.catalog,label:current?.name,title:current?.title,ceo:current?.ceo,active:active.length,done:scoped.filter(j=>j.state==='done').length,lead:scoped.find(j=>['blocked','review'].includes(j.state))||active[0]})
   return h
  }
- useEffect(()=>{let alive=true
-  const sync=()=>{if(alive)refresh().catch(e=>warn(e.message))}
+ if(canvasBridge)canvasBridge.current={refresh,switchTo}
+ useEffect(()=>{let alive=true,reading=false
+  const sync=()=>{
+   if(!alive||reading)return
+   reading=true
+   refresh().catch(e=>{
+     if(!alive)return
+     warn(e.message)
+     if(atlas)update(prev=>({...prev,disconnected:true}))
+   }).finally(()=>{reading=false})
+  }
   sync()
   const visible=()=>{if(!document.hidden)sync()}
-  const id=setInterval(visible,active.length?5500:30000)
+  const id=setInterval(visible,active.length?(atlas?2800:5500):30000)
   document.addEventListener('visibilitychange',visible)
   return()=>{alive=false;clearInterval(id);document.removeEventListener('visibilitychange',visible)}
  },[pid,!!request,active.length>0])
@@ -192,6 +201,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
     if(!confirm(op==='cancel'?'Stop remaining work? A provider request already in progress may be billed.':'Resume delivery or retry the interrupted turn? A new provider call may incur another charge.'))return
     await act(async()=>{await api(op,{projectId:pid,id:job.id,confirm:true});await refresh()})
  }
+ if(atlas&&!request)return null
  const label=busy?'Working…':''
  return createPortal(<>
  <dialog ref={modal} className="dd-room" onKeyDown={e=>{

@@ -72,7 +72,7 @@ try {
       p.on('response', (r) => {
         if (r.status() >= 400) console.log(r.status(), r.url().slice(0, 100));
       });
-      await p.goto(origin + path);
+      await p.goto(origin + path + '?theme=classic');
       const tag = n || path.slice(1) || 'welcome';
       if (tag === 'welcome')
         await p

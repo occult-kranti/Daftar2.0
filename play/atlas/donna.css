@@ -1,0 +1,255 @@
+/* The conversation is attached to the canvas. Only its transcript scrolls. */
+.ac .ac-tools {
+  top: max(var(--gap), env(safe-area-inset-top));
+  left: 50%;
+  bottom: auto;
+  transform: translateX(-50%);
+  height: 42px;
+}
+.ac .ac-menu summary {
+  max-width: min(28vw, 360px);
+}
+.ac .ac-task > .ac-line:first-child small {
+  background: none;
+}
+.ac .ac-offline {
+  position: absolute;
+  top: 72px;
+  left: 14px;
+  background: #fff3df;
+}
+.ac .ac-tools button {
+  min-height: 32px;
+}
+.dc {
+  position: absolute;
+  inset: auto auto max(14px, env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  width: min(calc(100% - 24px), 550px);
+  z-index: 3;
+}
+.dc .dc-write,
+.dc .dc-talk,
+.dc .dc-review,
+.dc .dc-notice,
+.dc .dc-follow {
+  padding: 6px;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #cbd4d1;
+  box-shadow: 0 2px 6px #1931230b;
+}
+.dc-write,
+.dc-review > div,
+.dc-notice {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.dc .dc-write button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 6px;
+}
+.dc .dc-write button:first-child {
+  color: var(--accent);
+}
+.dc .dc-write textarea {
+  font: inherit;
+  line-height: 22px;
+  font-size: 16px;
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  field-sizing: content;
+  max-height: min(120px, 25dvh);
+  display: block;
+  background: #fff;
+  padding: 8px 0;
+  border: 0;
+  resize: none;
+  outline: none;
+  color: #1b302a;
+}
+@supports (field-sizing: content) {
+  .dc .dc-write textarea {
+    height: auto;
+    min-height: 38px;
+  }
+}
+.dc .dc-write:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px #08635012;
+}
+.dc .dc-write button:disabled {
+  opacity: 0.45;
+}
+.dc .dc-write .dc-mic[aria-pressed='true'] {
+  background: #ffe4df;
+  color: #ae352b;
+}
+.dc .dc-talk {
+  padding: 6px 10px 10px;
+}
+.dc .dc-talk .ac-line {
+  gap: 4px;
+}
+.dc-talk .ac-line b {
+  margin-right: auto;
+}
+.dc-talk select {
+  max-width: 42%;
+  border: 1px solid transparent;
+  cursor: pointer;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  color: #4b625d;
+  border-radius: 6px;
+  padding: 6px 0;
+}
+.dc .dc-talk button {
+  padding: 0 6px;
+  min-width: 31px;
+}
+.dc .dc-talk button[aria-pressed='true'] {
+  background: #e6f3ee;
+  color: #176759;
+}
+.dc-log {
+  max-height: min(25dvh, 200px);
+  padding: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: #303d39;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.dc-log p {
+  margin: 0;
+  margin-top: 6px;
+}
+.dc-log p b {
+  font-weight: 600;
+  font-size: 13px;
+  color: #156456;
+  margin-right: 4px;
+}
+.dc-log p[data-who='manager'],
+.dc-log p[data-who='manager'] b,
+.dc-hint {
+  color: #5b6865;
+}
+.dc .dc-review,
+.dc .dc-notice {
+  padding: 10px 13px;
+  font-size: 14px;
+}
+.dc .dc-notice {
+  line-height: 1.4;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.dc .dc-review p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.dc-review > div {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.dc .dc-follow {
+  justify-self: center;
+  min-height: 30px;
+  font-size: 13px;
+  padding: 3px 10px;
+  color: #165d52;
+}
+.ac .ac-guide {
+  max-width: 85vw;
+  white-space: normal;
+  width: max-content;
+}
+.ac .ac-menu {
+  z-index: 6;
+}
+.ac .ac-menu .ac-bar:not(summary) {
+  max-height: calc(100dvh - 100px);
+}
+@media (min-width: 591px) and (max-width: 980px) {
+  .dc {
+    left: var(--gap);
+    transform: none;
+    width: min(550px, 100% - 225px);
+  }
+  .ac .ac-menu summary {
+    max-width: calc(50vw - 180px);
+  }
+  .ac .ac-tools button {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 590px) {
+  .ac .ac-menu summary {
+    max-width: calc(100vw - 142px);
+  }
+  .ac .ac-tools {
+    left: var(--gap);
+    transform: none;
+    top: calc(max(var(--gap), env(safe-area-inset-top)) + 46px);
+    padding: 3px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .ac .ac-tools button {
+    min-height: 31px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .ac .ac-tools button svg {
+    width: 14px;
+  }
+  .dc {
+    bottom: max(9px, env(safe-area-inset-bottom));
+    width: calc(100vw - 18px);
+  }
+  .dc-log {
+    max-height: min(21dvh, 148px);
+  }
+  .dc .dc-write button {
+    min-width: 34px;
+  }
+  .ac .ac-guide:after {
+    content: 'Try “Show swarms” or “Add note…”';
+  }
+  .ac .ac-sign {
+    padding: 0 8px;
+  }
+  .dc-review > div {
+    font-size: 13px;
+  }
+  .dc .dc-review button {
+    padding: 0 7px;
+  }
+  .ac .ac-offline {
+    top: 104px;
+  }
+}
+@media (max-width: 365px) {
+  .ac .ac-tools button {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  .ac .ac-sign svg,
+  .ac .ac-tools button:nth-child(3) svg {
+    display: none;
+  }
+  .ac .ac-sign {
+    font-size: 12px;
+  }
+}

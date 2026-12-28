@@ -1,16 +1,32 @@
 # Engineer Atlas task canvas
 
-[Open your canvas](https://daftar.occultkranti.com/?theme=atlas) · [Use only this device](https://daftar.occultkranti.com/guest?theme=atlas)
+[Open Daftar](https://daftar.occultkranti.com/) · [Use this device](https://daftar.occultkranti.com/guest) · [Classic office](https://daftar.occultkranti.com/?theme=classic)
 
-The first link opens your project if signed in. Otherwise, you can work on the device or sign in with ChatGPT. The second link always opens device mode.
+The hosted home page opens the canvas for guests and signed-in users. Guest work stays in this browser. Sign in for saved projects, background tasks and account connections.
+
+## Talk to Donna
+
+Press **/** or type in **Message Donna**. Tap **Voice chat** in a browser with speech recognition. Allow the microphone when prompted. Speech recognition may use your browser’s online speech service. A recognized phrase is sent automatically. With spoken replies available, Donna listens again after answering. Tap stop to end the conversation. Hiding the tab stops listening.
+
+| Say or type | What happens |
+| --- | --- |
+| “Start a swarm to prepare a release checklist” | Review the brief, team, provider and optional delivery on the canvas. |
+| “Follow the active swarm” | Keep the active card in view as turns change. Pan or say “Stop following” to take back control. |
+| “Show handoffs” or “Show Git branches” | Read recent handoffs or delivery status for project tasks. |
+| “Move task #1 right” or “Arrange tasks” | Reposition cards. Use “Fit canvas” to see all of them. |
+| “Add note check mobile layout” | Save a reference on the canvas. |
+| “Queue a project report” | Review a free report for the signed-in project. |
+
+Recognized controls run without a model call. Other messages go to your chosen chat provider. You can approve one paid reply or ten at a time. Assignments have their own review, and publishing to GitHub requires separate approval. Never dictate or paste credentials into messages.
 
 ## Work on the canvas
 
-- Choose **New task** or press **T**. Check the brief, execution method, team and cost before starting. When a custom brief has no configured project provider, it opens the device panel. A first Qwen run downloads about 491 MB. Keep the tab open for device work. Queued background work runs independently of the tab.
-- Choose **Note** or press **N**. You can also double-click empty space. Save a note with Ctrl+Enter or Command+Enter. Open it and choose **Use as task** to review the text as a brief. This does not start a paid run.
-- Drag empty space to pan. Scroll or pinch to zoom. **F** fits all cards and **0** restores 100% zoom. Select a task card to open the run or its saved result. **R** opens run history.
-- Drag cards to rearrange them. Task positions are per project in the current browser. Canvas notes are stored on Donna’s board using the existing `[Atlas] ` prefix. Their text and placement follow the board. The canvas loads these notes and the current project's runs, leaving the full board available from the menu.
-- Use the Daftar menu for whiteboards and Classic. Signed-in users can also switch projects, import chats or open account connections. **Donna** opens chat and project actions.
+- Choose **New task** or press **T**. Review the brief, provider, team and rounds before starting. The first on-device Qwen run downloads about 491 MB. Keep the tab open for device work. Queued background work runs independently of the tab.
+- Task cards show the active specialist, recent handoffs, progress and any planned branch. A delivery link appears after GitHub confirms publication. Choose **Open result** on the card to read the saved output and full handoffs. Visible projects refresh every 2.8 seconds during active work and every 30 seconds when idle. Returning to the tab refreshes the view.
+- Choose **Note** or press **N**. You can also double-click empty space. Save a note with Ctrl+Enter or Command+Enter. Open it and choose **Use as task** to review the text as a brief.
+- Drag empty space to pan. Scroll or pinch to zoom. **F** fits all cards and **0** restores 100% zoom. **Runs** or **R** cycles through task cards.
+- Drag cards to rearrange them. Task positions are per project in the current browser. Canvas notes live on Donna’s board with the existing `[Atlas] ` prefix. Their text and placement follow the board.
+- Use the Daftar menu for run history, whiteboards and Classic. Signed-in users can also switch projects, import chats or open account connections.
 
 ## Project context
 
@@ -30,3 +46,5 @@ Test checks Cloudflare Worker listing or Supabase Auth settings. To transfer a c
 ## Test the release
 
 Run `npm test`, `npm run build`, `npm run pages`, then `node play/studio/site-build.mjs --public-office`. Run `node play/atlas/verify-canvas.mjs` against the compiled Worker. Set `SHOTS` to an absolute directory for screenshots. The harness uses test identities and a disposable database. It checks account and device views, note handoffs, task placement, a queued project report, opening a saved result, project settings and Classic switching without making paid calls.
+
+Run `node play/atlas/verify-donna.mjs` for canvas commands, simulated speech, microphone fallback and the free queue. Run `node play/atlas/verify-swarm.mjs` for approval, live turns, following, delivery and saved results. External model calls and GitHub use fixtures in that test.

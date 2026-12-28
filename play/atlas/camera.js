@@ -40,6 +40,13 @@ export function mountCanvas(root, world, callbacks, apiRef) {
   }
   const api = {
     point: () => local(middle()),
+    getZoom: () => scale,
+    pan(dx, dy) {
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+      x -= dx;
+      y -= dy;
+      paint();
+    },
     center: (a, b) => frame({ x: a, y: b }, scale),
     resetZoom: () => frame(api.point(), 1),
     zoomBy(factor) {
@@ -89,9 +96,9 @@ export function mountCanvas(root, world, callbacks, apiRef) {
   function ignored(event) {
     const el =
       event.target.nodeType === 1 ? event.target : event.target.parentElement;
-    if (el.closest('[data-no-drag]')) return true;
+    if (el.closest('[data-no-drag], a, [role="link"]')) return true;
     const control = el.closest(
-      'input,textarea,select,button,a,summary,[contenteditable="true"]',
+      'input,textarea,select,button,summary,[role="button"],[contenteditable]:not([contenteditable="false"])',
     );
     return control && control !== el.closest('[data-card]');
   }
@@ -102,6 +109,7 @@ export function mountCanvas(root, world, callbacks, apiRef) {
       if (ignored(event)) return;
       event.preventDefault();
       if (pointers.size) return;
+      callbacks.current.onNavigate?.();
       if (
         (event.deltaX || event.shiftKey) &&
         !event.ctrlKey &&
@@ -138,6 +146,7 @@ export function mountCanvas(root, world, callbacks, apiRef) {
     const point = screen(event);
     const card = event.target.closest('[data-card]');
     if (pointers.size) {
+      callbacks.current.onNavigate?.();
       restore();
       moved = true;
     } else {
@@ -161,6 +170,7 @@ export function mountCanvas(root, world, callbacks, apiRef) {
     if (!prev) return;
     const p = screen(event);
     if (!moved && distance(prev, p) < 5) return;
+    if (!moved) callbacks.current.onNavigate?.();
     moved = true;
     if (pointers.size === 2) {
       const other = [...pointers.values()].find((q) => q !== prev);

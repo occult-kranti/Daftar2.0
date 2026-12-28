@@ -1,3 +1,4 @@
+import { canvasActivity } from './activity.mjs';
 import {
   projectEvidence,
   boardNotes,
@@ -138,6 +139,17 @@ const serve = async (env, owner, op, data, generate, config, ctx, access) => {
       catalog = await list(db, owner);
     }
     const jobs = await status(db, owner);
+    if (data.canvas === true) {
+      const current = catalog.find((p) => p.projectId === pid) || catalog[0];
+      if (current)
+        await canvasActivity(
+          db,
+          owner,
+          current.projectId,
+          jobs,
+          access?.scoped || env,
+        );
+    }
     const usage = access
       ? { calls: await dailyUsage(db, owner) }
       : await sql(

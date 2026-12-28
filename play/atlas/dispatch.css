@@ -1,0 +1,124 @@
+.ac .dispatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: min(100%, 550px);
+  max-height: min(58dvh, 510px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--paper);
+  color: #202625;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+.ac .dispatch p {
+  margin: 0;
+  color: #53625f;
+  overflow-wrap: anywhere;
+}
+.ac .dispatch p[role='alert'] {
+  color: #933e1f;
+}
+.ac .dispatch textarea,
+.ac .dispatch select {
+  min-width: 0;
+  background: #fafbfa;
+  color: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  font: inherit;
+  padding: 7px;
+}
+.ac .dispatch textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 60px;
+  max-height: 130px;
+  font-size: 14px;
+}
+.ac .dispatch select {
+  flex: 1;
+  min-height: 36px;
+}
+.ac .dispatch-row,
+.ac .dispatch-team,
+.ac .dispatch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.ac .dispatch-row > span,
+.ac .dispatch-team > span {
+  margin-right: 4px;
+}
+.ac .dispatch button {
+  padding: 0 7px;
+  font-size: 13px;
+  min-height: 34px;
+}
+.ac .dispatch-row button,
+.ac .dispatch-team button {
+  border: 1px solid var(--edge);
+  flex: auto;
+}
+.ac .dispatch button[aria-pressed='true'] {
+  background: #e5f3ee;
+  color: #124e43;
+  border-color: #54877d;
+  font-weight: 700;
+}
+.ac .dispatch button[aria-pressed='true']::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: currentColor;
+}
+.ac .dispatch button.dispatch-git {
+  color: var(--accent);
+  justify-self: start;
+  padding: 0 3px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ac .dispatch-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.ac .dispatch-check input {
+  accent-color: var(--accent);
+  margin: 1px 0 0;
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.ac .dispatch-actions {
+  border-top: 1px solid var(--edge);
+  padding-top: 7px;
+}
+.ac .dispatch button.dispatch-go {
+  margin-left: auto;
+  background: var(--accent);
+  color: white;
+  padding: 0 12px;
+}
+.ac .dispatch button.dispatch-go:enabled:hover {
+  background: #104a40;
+}
+@media (pointer: coarse) {
+  .ac .dispatch textarea,
+  .ac .dispatch select {
+    font-size: 16px;
+  }
+  .ac .dispatch button {
+    min-height: 38px;
+  }
+}

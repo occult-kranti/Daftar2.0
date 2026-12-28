@@ -2,11 +2,11 @@
 
 [Open Daftar](https://daftar.occultkranti.com/) · [Try it without signing in](https://daftar.occultkranti.com/guest) · [Account and deployment guide](play/director/PRODUCTION.md)
 
-[Open the task canvas](https://daftar.occultkranti.com/?theme=atlas) to create a task, drag a note into place or open a result. [Canvas and connections guide](play/atlas/README.md).
+Daftar opens on an infinite task canvas. Type in **Message Donna** or tap **Voice chat** and say “Start a swarm to prepare a release checklist.” Review the assignment and watch the team, handoffs and any Git delivery on its card. Say “Follow the active swarm” to move with the task. [Canvas and connections guide](play/atlas/README.md).
 
 ## Classic office
 
-Choose **Sign in with ChatGPT**, press **T** to open Donna, then select **Account** to configure your own providers and backups. Choose **Assign** for background work. Sign-in does not include model credits.
+Open [Classic](https://daftar.occultkranti.com/?theme=classic), choose **Sign in with ChatGPT**, press **T** to open Donna, then select **Account** to configure your own providers and backups. Choose **Assign** for background work. Sign-in does not include model credits.
 
 Daftar is a walkable office for assigning, reviewing and exporting work. Select Donna in Operations, Daisy in Engineering, Arthur in Quality Assurance, Henry in Product Design, Inez in Research or Nora in Finance.
 
@@ -19,7 +19,7 @@ See [agent panel setup, workflow diagram and APIs](play/studio/README.md) and [G
 ## Editions
 
 - The browser edition in [docs](docs) supports real Qwen inference on the device, even without the Node server. GitHub Pages can serve it from main /docs.
-- The private ChatGPT Site builds on the browser edition with a hosted Worker, verified model distribution and optional paid server adapters. It runs independently of the development workspace.
+- The hosted ChatGPT Site builds on the browser edition with a hosted Worker, verified model distribution and optional paid server adapters. It runs independently of the development workspace.
 - Node supports optional CPU inference and collaborative floors. **Office tools** provides the original individual order workflow, provider budgets, review, release receipts and bounded local checks.
 
 ## Start locally

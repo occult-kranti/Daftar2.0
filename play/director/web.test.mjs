@@ -1,3 +1,4 @@
+import { theme } from '../themes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
@@ -38,7 +39,7 @@ test('public lobby never exposes the manager, payment or callback routes to a gu
       { OPENAI_API_KEY: 'mock-site-key', DAFTAR_INBOX: 'boss@example.test' },
       {},
     );
-  const lobby = await process('/');
+  const lobby = await process('/?theme=classic');
   assert.equal(lobby.status, 200);
   assert.match(await lobby.text(), /signin-with-chatgpt/);
   for (const p of [
@@ -182,6 +183,9 @@ const entry = (path, member = false, method = 'GET') =>
 test('Atlas links directly to the canvas and guest mode never activates the account client', async () => {
   for (const member of [false, true]) {
     for (const path of [
+      '/',
+      '/index.html',
+      '/?theme=unknown',
       '/?theme=atlas',
       '/index.html?theme=atlas',
       '/guest?theme=atlas',
@@ -195,6 +199,7 @@ test('Atlas links directly to the canvas and guest mode never activates the acco
       const html = await response.text();
       assert.match(html, /src="\.\/main\.js"/);
       assert.doesNotMatch(html, /Try Engineer Atlas|signin-with-chatgpt/);
+      assert.ok(html.includes('name="daftar-default-theme" content="atlas"'));
       const account = member && !path.startsWith('/guest');
       assert.equal(html.includes('name="daftar-worker"'), account);
       assert.equal(html.includes('name="daftar-guest"'), !account);
@@ -207,15 +212,14 @@ test('Atlas links directly to the canvas and guest mode never activates the acco
 });
 
 test('anonymous Classic remains a lobby with sign-in, device and Atlas links', async () => {
-  for (const path of [
-    '/',
-    '/index.html',
-    '/?theme=classic',
-    '/?theme=unknown',
-  ]) {
+  for (const path of ['/?theme=classic', '/index.html?theme=classic']) {
     const html = await (await entry(path)).text();
-    assert.ok(html.includes('href="/signin-with-chatgpt?returnTo=%2F"'));
-    assert.ok(html.includes('href="/guest"'));
+    assert.ok(
+      html.includes(
+        'href="/signin-with-chatgpt?returnTo=%2F%3Ftheme%3Dclassic"',
+      ),
+    );
+    assert.ok(html.includes('href="/guest?theme=classic"'));
     assert.ok(html.includes('href="/?theme=atlas"'));
     assert.ok(!html.includes('daftar-worker'));
     assert.match(
@@ -223,4 +227,28 @@ test('anonymous Classic remains a lobby with sign-in, device and Atlas links', a
       /name="daftar-worker"/,
     );
   }
+});
+test('the hosted default wins over stale preferences and still allows explicit Classic links', (t) => {
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, 'localStorage', old);
+    else delete globalThis.localStorage;
+  });
+  const storage = { getItem: () => 'classic' };
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: storage,
+    configurable: true,
+  });
+  const hosted = {
+    querySelector: (s) =>
+      s === 'meta[name="daftar-default-theme"][content="atlas"]',
+  };
+  const portable = { querySelector: () => null };
+  assert.equal(theme('', hosted), 'atlas');
+  assert.equal(theme('?theme=classic', hosted), 'classic');
+  assert.equal(theme('', portable), 'classic');
+  assert.equal(theme('?theme=atlas', portable), 'atlas');
+  storage.getItem = () => 'atlas';
+  assert.equal(theme('', portable), 'atlas');
+  assert.equal(theme('?theme=classic', portable), 'classic');
 });

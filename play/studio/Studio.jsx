@@ -77,13 +77,36 @@ const resultStates = {
 // Only send metadata to the canvas. Full handoffs and deliverables remain in
 // the device history until a particular result is requested.
 function summarize(run) {
-  const pending = new Map();
-  let cursor = 0;
+  const pending = new Map(),
+    completed = [];
   for (const e of run.events) {
-    if (e.type === 'start') pending.set(e.turn, e.employee);
+    if (e.type === 'start') pending.set(e.turn, e);
     else pending.delete(e.turn);
-    if (e.type === 'complete') cursor++;
+    if (e.type === 'complete') completed.push(e);
   }
+  const active = inFlight(run) ? [...pending.values()] : [];
+  const turn = ({ employee, phase, round, turn: step }) => ({
+    employee,
+    phase,
+    round,
+    step,
+  });
+  const handoffs = completed
+    .slice(-3)
+    .reverse()
+    .map((e) => {
+      const lead = String(e.text || '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return {
+        ...turn(e),
+        summary:
+          lead.length > 160
+            ? lead.slice(0, 159).replace(/[\uD800-\uDBFF]$/, '') + '…'
+            : lead,
+        duration: e.durationMs,
+      };
+    });
   return {
     device: true,
     id: run.id,
@@ -102,8 +125,9 @@ function summarize(run) {
     phases: run.phases,
     rounds: run.rounds,
     total: run.total,
-    cursor,
-    active: inFlight(run) ? [...pending.values()] : [],
+    cursor: completed.length,
+    active: active.map((e) => e.employee),
+    activity: { current: active.length ? turn(active[0]) : null, handoffs },
   };
 }
 function Status({ run }) {
@@ -123,10 +147,14 @@ export function Studio({
   close,
   update,
   projectId,
+  canvasControl,
 }) {
   const atlas = document.body.dataset.office === 'atlas';
   const [summaries, setSummaries] = useState([]);
   const [historyReady, setHistoryReady] = useState(false);
+  const historyUnavailable = useRef(false);
+  const liveProject = useRef(projectId);
+  liveProject.current = projectId;
   const [opening, setOpening] = useState(false);
   const visibleHere = (record) =>
     !atlas ||
@@ -155,7 +183,10 @@ export function Studio({
         });
       })
       .catch(() => {
-        if (alive) say('Unable to open history on this device.');
+        if (alive) {
+          historyUnavailable.current = true;
+          say('Unable to open history on this device.');
+        }
       })
       .finally(() => {
         if (alive) setHistoryReady(true);
@@ -181,7 +212,8 @@ export function Studio({
   const [goals, plan] = useState([]),
     [edit, editing] = useState(false);
   const ref = useRef(),
-    controller = useRef();
+    controller = useRef(),
+    deviceTask = useRef(null);
   const [tab, show] = useState('Brief'),
     [board, openBoard] = useState(null),
     [team, pick] = useState(['daisy', 'arthur']),
@@ -350,7 +382,7 @@ export function Studio({
     show('Brief');
     say('');
   }
-  async function launch() {
+  function launch() {
     if (
       !manager ||
       (atlas && projectId === null) ||
@@ -361,18 +393,128 @@ export function Studio({
       (paid && !approved)
     )
       return;
+    void execute({
+      id: crypto.randomUUID(),
+      brief,
+      agents: team,
+      phases,
+      rounds,
+      format,
+      goals,
+      model,
+      useBoards,
+      paid,
+    });
+  }
+
+  // The canvas has no access to the modal's provider, approvals or board state.
+  // A ref lock also protects two start calls before React's next render.
+  React.useImperativeHandle(canvasControl, () => {
+    if (!atlas) return null;
+    return {
+      start({
+        brief,
+        agents = [],
+        phases = 1,
+        rounds = 1,
+        format = 'md',
+      } = {}) {
+        if (
+          !manager ||
+          projectId === null ||
+          liveProject.current !== projectId ||
+          !historyReady ||
+          opening ||
+          request
+        )
+          throw Error('Device panel is not ready.');
+        if (historyUnavailable.current)
+          throw Error('Unable to save device history in this browser.');
+        if (busy || controller.current)
+          throw Error('A device task is running.');
+        if (typeof brief !== 'string' || !brief.trim() || brief.length > 4000)
+          throw Error('Enter a brief of 1–4000 characters.');
+        if (
+          !Array.isArray(agents) ||
+          agents.length === 1 ||
+          agents.length > 5 ||
+          new Set(agents).size !== agents.length ||
+          !agents.every((id) => staff.includes(id) && id !== 'donna')
+        )
+          throw Error('Choose Donna alone or 2–5 different specialists.');
+        if (
+          !Number.isInteger(phases) ||
+          phases < 1 ||
+          phases > 12 ||
+          !Number.isInteger(rounds) ||
+          rounds < 1 ||
+          rounds > 5
+        )
+          throw Error('Choose 1–12 phases and 1–5 rounds.');
+        if (
+          typeof format !== 'string' ||
+          !/^\.?[a-z0-9]{1,16}$/i.test(format.trim())
+        )
+          throw Error('Use a file extension without a path.');
+        const id = crypto.randomUUID();
+        deviceTask.current = { id, projectId };
+        void execute({
+          id,
+          brief,
+          agents: [...agents],
+          phases,
+          rounds,
+          format,
+          goals: [],
+          model: 'device',
+          useBoards: false,
+          paid: false,
+        });
+        return id;
+      },
+      stop(id) {
+        const task = deviceTask.current;
+        if (
+          !task ||
+          !controller.current ||
+          task.id !== id ||
+          task.projectId !== projectId ||
+          liveProject.current !== projectId ||
+          !manager ||
+          controller.current.signal.aborted
+        )
+          return false;
+        controller.current.abort();
+        return true;
+      },
+    };
+  });
+
+  async function execute({
+    id,
+    brief,
+    agents,
+    phases,
+    rounds,
+    format,
+    goals,
+    model,
+    useBoards,
+    paid,
+  }) {
     const ac = new AbortController();
     controller.current = ac;
     const signal = ac.signal;
+    const turns = (agents.length + 1) * phases * rounds;
     let current = {
       phaseGoals: Array.from({ length: phases }, (_, i) => goals[i] || ''),
       brief: brief.trim(),
       phases,
       rounds,
       format: format.trim().replace(/^\./, '').toLowerCase(),
-      agents: team,
+      agents,
       model,
-      id: crypto.randomUUID(),
+      id,
       ...(atlas && projectId ? { project: projectId } : {}),
       time: Date.now(),
       status: 'Preparing',
@@ -405,14 +547,14 @@ export function Studio({
       if (persist) save(current);
     };
     try {
-      show('Run');
+      if (!deviceTask.current) show('Run');
       editing(false);
       say('');
       more(false);
       report('Connecting…');
       change({}, atlas);
       const boards = Object.fromEntries(
-        selected.map((id) => [id, useBoards ? boardText(id) : '']),
+        [...agents, 'donna'].map((id) => [id, useBoards ? boardText(id) : '']),
       );
       const generate =
         model === 'device'
@@ -431,7 +573,7 @@ export function Studio({
         signal,
         generate,
         boards,
-        concurrency: paid ? team.length || 1 : 1,
+        concurrency: paid ? agents.length || 1 : 1,
         onEvent: (event) =>
           change(
             { events: [...current.events, event] },
@@ -463,6 +605,7 @@ export function Studio({
       );
     } finally {
       controller.current = null;
+      deviceTask.current = null;
       report('');
       consent(false);
     }
@@ -476,6 +619,9 @@ export function Studio({
       say(e.message);
     }
   }
+  // Inline jobs publish summaries only. Keep the result and its full event
+  // log out of the DOM until a user explicitly opens a result or board.
+  if (atlas && canvasControl && !request && !board) return null;
   return createPortal(
     <>
       <dialog

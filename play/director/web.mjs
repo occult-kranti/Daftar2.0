@@ -81,7 +81,7 @@ export async function web(req, bindings, assets, ctx, remote = fetch) {
     if (
       !identity &&
       pathname !== '/guest' &&
-      searchParams.get('theme') !== 'atlas'
+      searchParams.get('theme') === 'classic'
     )
       return html(welcome(), req);
     const shell = await route(
@@ -90,14 +90,19 @@ export async function web(req, bindings, assets, ctx, remote = fetch) {
       assets,
     );
     if (!shell.ok) return fail(503);
-    let document = await shell.text();
-    if (guest) {
-      document = document.replace(
-        '<meta name="daftar-worker" content="3">',
-        '<meta name="daftar-guest" content="1">',
-      );
-    }
-    return html(document, req);
+    const shellMarker = '<meta name="daftar-worker" content="3">';
+    const document = await shell.text();
+    if (!document.includes(shellMarker)) return fail(503);
+    // Mark only the public Site. Private and browser-only builds retain
+    // their own default, and an explicit theme link still wins.
+    const mode = guest ? '<meta name="daftar-guest" content="1">' : shellMarker;
+    return html(
+      document.replace(
+        shellMarker,
+        mode + '<meta name="daftar-default-theme" content="atlas">',
+      ),
+      req,
+    );
   }
   const response = await route(req, env, assets, remote, ctx);
   if (response.ok) {

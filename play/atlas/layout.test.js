@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { arrange, jobKey, freeSlots, progress, topLeft } from './layout.js';
+import {
+  arrange,
+  jobKey,
+  freeSlots,
+  progress,
+  topLeft,
+  width,
+  height,
+} from './layout.js';
 const origin = { x: 0, y: 0 };
 test('no fixed canvas edge or collisions, even across negative coordinates', () => {
   const center = { x: -140000, y: 5000 };
@@ -8,7 +16,15 @@ test('no fixed canvas edge or collisions, even across negative coordinates', () 
   const found = new Set([JSON.stringify(topLeft(center))]);
   for (let i = 0; i < 500; i++) found.add(JSON.stringify(slot()));
   assert.equal(found.size, 501);
-  assert.equal(found.has(JSON.stringify({ x: -140126 + 272, y: 4928 })), true);
+  assert.equal(
+    found.has(
+      JSON.stringify({
+        x: center.x + width / 2 + 20,
+        y: center.y - height / 2,
+      }),
+    ),
+    true,
+  );
 });
 test('new tasks respect moved cards, older notes and device namespaces', () => {
   const cloud = { id: 'one' },

@@ -99,17 +99,19 @@ export async function verify(browser, origin, setIdentity, attach) {
     assert.equal(await text.inputValue(), content);
     await button('Use as task').click();
     await p
-      .getByLabel(id === 'boss' ? 'Brief' : 'Team brief', { exact: true })
+      .getByLabel('Task brief', { exact: true })
       .waitFor();
     assert.equal(
       await p
-        .getByLabel(id === 'boss' ? 'Brief' : 'Team brief', { exact: true })
+        .getByLabel('Task brief', { exact: true })
         .inputValue(),
       content,
     );
-    await button('Back to canvas').click();
+    assert.equal(await p.locator('dialog[open]').count(),0);
+    await shot('dispatch');
+    await button('Cancel').click();
     if (id && width === 1440) {
-      await button('New task').click();
+      await button('New task').click();await button('Advanced').click();
       await p.getByLabel('Execution', { exact: true }).selectOption('report');
       await button('Queue report').click();
       await p.getByRole('heading', { name: 'Project status report' }).waitFor();
@@ -121,10 +123,10 @@ export async function verify(browser, origin, setIdentity, attach) {
       await p.getByText('Open result', { exact: true }).waitFor();
       await button('Fit canvas').click();
       await shot('work');
-      await run.click();
-      await p.getByRole('heading', { name: 'Project status report' }).waitFor();
-      await button('Back to canvas').click();
-      await button('New task').click();
+      await button('Open result').click();
+      await p.locator('.ac-result-text > pre').waitFor();
+      await button('Collapse').click();await button('Fit canvas').click();
+      await button('New task').click();await button('Advanced').click();
       await p.getByLabel('Execution', { exact: true }).selectOption('openai');
       await button('Back to canvas').click();
     }
@@ -178,16 +180,17 @@ export async function verify(browser, origin, setIdentity, attach) {
       await wait();
       await card.waitFor();
       assert.equal(await card.getAttribute('style'), movedJob);
-      await card.click();
+      await button('Open result').click();
       await p
         .getByText('Saved example for the canvas test.', { exact: true })
         .waitFor();
-      await button('Back to canvas').click();
+      await button('Collapse').click();
+      await button('Fit canvas').click();
     }
     await note.click();
     await button('Delete note').click();
     await note.waitFor({ state: 'detached' });
-    await button('New task').click();
+    await button('New task').click();await button('Advanced').click();
     console.log(
       width,
       id || 'guest',
@@ -197,7 +200,8 @@ export async function verify(browser, origin, setIdentity, attach) {
       if (id === 'bob') {
         await p.getByLabel('Team brief', { exact: true }).waitFor();
         await button('Back to canvas').click();
-        await button('Talk to Donna').click();
+        await p.locator('.ac-menu summary').click();
+        await button('Run history').click();
         await p.locator('.dd-tabs').getByText('Assign').click();
       }
       await p.getByRole('heading', { name: 'Assign to Donna' }).waitFor();

@@ -72,8 +72,8 @@ footer a:focus-visible {outline-color:#ffdb88}
 <h1 id="wordmark"><img src="${logo}" alt="Daftar"></h1>
 <p class="intro">Walk around your office, assign work to your team, and come back to saved results.</p>
 <nav aria-label="Enter Daftar">
-<a href="/signin-with-chatgpt?returnTo=%2F" target="_top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="#ffd472"><path d="M8 2h8v2h2v8h-2v2H8v-2H6V4h2zM5 15h14v2h2v5H3v-5h2z"/></svg>Sign in with ChatGPT</a>
-<a href="/guest"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h3v2h4v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg>Try the office</a>
+<a href="/signin-with-chatgpt?returnTo=%2F%3Ftheme%3Dclassic" target="_top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="#ffd472"><path d="M8 2h8v2h2v8h-2v2H8v-2H6V4h2zM5 15h14v2h2v5H3v-5h2z"/></svg>Sign in with ChatGPT</a>
+<a href="/guest?theme=classic"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h3v2h4v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg>Try the office</a>
 </nav>
 </section>
 <figure>

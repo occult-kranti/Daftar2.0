@@ -11,7 +11,6 @@ import {
   Minus,
   Maximize,
   StickyNote,
-  MessageCircle,
   History,
   ChevronDown,
   X,
@@ -41,9 +40,13 @@ import {
   freeSlots,
   width,
   height,
-  progress,
 } from './layout.js';
+import { Task, activeJob, person, team, describe } from './Activity.jsx';
+import { Donna } from './Donna.jsx';
+import { resolveJob, resolveProject, resolveNote } from './commands.js';
 import './atlas.css';
+import './activity.css';
+import './donna.css';
 import './atlas-panels.css';
 
 const guest = !!document.querySelector('meta[name="daftar-guest"]');
@@ -70,40 +73,6 @@ function Face({ i = 6, size = 36 }) {
   );
 }
 
-function Task({ job, point, onOpen }) {
-  const { label, cursor, total, percent } = progress(job);
-  const reason =
-    ['blocked', 'review', 'failed'].includes(job.state) && job.issue;
-  return (
-    <button
-      className="ac-card ac-task"
-      data-state={job.state}
-      data-card={jobKey(job)}
-      style={{ left: point.x, top: point.y }}
-      onClick={onOpen}
-    >
-      <span className="ac-line">
-        <span className="ac-state">{label}</span>
-        <small>{job.device ? 'Device' : job.provider}</small>
-      </span>
-      <b>{job.brief || 'Untitled task'}</b>
-      <span className="ac-line ac-meta">
-        <span>
-          {reason ||
-            (job.state === 'done'
-              ? 'Open result'
-              : total
-                ? cursor + ' / ' + total + ' turns'
-                : 'Open task')}
-        </span>
-        <ArrowUpRight />
-      </span>
-      {total > 0 && job.state !== 'done' && (
-        <progress aria-label="Task progress" value={percent} max={100} />
-      )}
-    </button>
-  );
-}
 function Editor({ draft, change, save, close, saving, issue, assign }) {
   const ref = useRef();
   useLayoutEffect(() => {
@@ -185,7 +154,8 @@ function Canvas({
   workspace,
   jobs,
   open,
-  openResult,
+  deviceControl,
+  bridge,
   busy,
   covered,
   historyReady,
@@ -291,8 +261,16 @@ function Canvas({
     )();
     edit({ ...at, text: '' });
   }
-  async function storeNote(item, remove = false, drag = false) {
-    if (writing.current || !ready) return;
+  async function storeNote(
+    item,
+    remove = false,
+    drag = false,
+    byDonna = false,
+  ) {
+    if (writing.current || !ready) {
+      if (byDonna) throw Error('Wait for the current save and try again.');
+      return;
+    }
     writing.current = true;
     wait(true);
     warn('');
@@ -322,6 +300,7 @@ function Canvas({
             row.x === x && row.y === y && row.text === old.text ? old : row,
           ),
         );
+      if (byDonna) throw e;
       warn(e.message);
     } finally {
       writing.current = false;
@@ -341,8 +320,304 @@ function Canvas({
         );
     } else place({ ...spots, [id]: { x, y } });
   }
+  const donna = useRef(),
+    [expanded, expand] = useState(null),
+    [tracking, track] = useState(null);
+  const follow = jobs.find((j) => jobKey(j) === tracking);
+  const focusCard = (point, detail = false) => {
+    if (!point) return;
+    const cam = camera.current;
+    const max = Math.min(1, (root.current.clientWidth - 24) / width);
+    const k = cam.getZoom();
+    if (k < max * 0.8 || k > max * 1.2) cam.zoomBy(max / k);
+    const offset = detail ? 78 : root.current.clientHeight < 760 ? 46 : 24;
+    cam.center(point.x + width / 2, point.y + height / 2 + offset);
+  };
+  function openCard(job) {
+    const id = jobKey(job),
+      next = expanded === id ? null : id;
+    expand(next);
+    if (next) {
+      donna.current?.hide();
+      focusCard(spots[id], true);
+    }
+  }
+  useLayoutEffect(() => {
+    if (!follow || !spots[tracking]) return;
+    focusCard(spots[tracking], expanded === tracking);
+  }, [
+    tracking,
+    follow?.cursor,
+    follow?.state,
+    spots[tracking]?.x,
+    spots[tracking]?.y,
+  ]);
+  function browse() {
+    if (!jobs.length) {
+      camera.current.fit();
+      return;
+    }
+    const i = jobs.findIndex((j) => jobKey(j) === tracking);
+    const job = jobs[(i + 1) % jobs.length];
+    expand(null);
+    track(jobKey(job));
+    focusCard(spots[jobKey(job)]);
+  }
+  async function dispatch(spec) {
+    if (!ready) throw Error('The project is still connecting.');
+    const isDevice = spec.provider === 'device';
+    const id = isDevice
+      ? deviceControl.current.start(spec)
+      : (await api('queue', { ...spec, projectId: pid })).id;
+    expand(null);
+    track((isDevice ? 'device:' : 'job:') + id);
+    if (!isDevice) bridge.current.refresh().catch(() => {});
+    return isDevice
+      ? 'Started on this device. Keep this tab open.'
+      : 'Queued for this project. I’ll follow the task here.';
+  }
+  function pointFor(n) {
+    return { x: n.x, y: n.y };
+  }
+  async function control(cmd) {
+    const { type, target = '', dx, dy } = cmd,
+      cam = camera.current;
+    const noteRows = notes || [],
+      pending = jobs.filter(activeJob);
+    const pickJob = () =>
+      target ? resolveJob(jobs, target) : follow || pending[0] || jobs[0];
+    const pickNote = () =>
+      target
+        ? resolveNote(noteRows, target)
+        : noteRows.length === 1
+          ? noteRows[0]
+          : null;
+    const missing = 'Specify a unique title or task number, for example #1.';
+    const found = (job) => {
+      if (!job)
+        throw Error(jobs.length ? missing : 'No tasks on this canvas yet.');
+      return job;
+    };
+    if (
+      ['pan', 'zoom', 'zoomTo', 'fit', 'move', 'center', 'arrange'].includes(
+        type,
+      )
+    ) {
+      track(null);
+      expand(null);
+    }
+    if (type === 'pan') {
+      cam.pan(dx, dy);
+      return (
+        'Moved ' +
+        (dx ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up') +
+        ' ' +
+        Math.abs(dx || dy) +
+        ' pixels.'
+      );
+    }
+    if (type === 'zoom' || type === 'zoomTo') {
+      cam.zoomBy(cmd.factor ?? cmd.scale / cam.getZoom());
+      return 'Zoom ' + Math.round(cam.getZoom() * 100) + '%.';
+    }
+    if (type === 'fit') {
+      cam.fit();
+      return 'Fitted the canvas.';
+    }
+    if (type === 'arrange') {
+      const next = arrange(
+        jobs,
+        noteRows,
+        {},
+        cam.point(),
+        root.current.clientWidth < 600,
+      );
+      place(next);
+      requestAnimationFrame(() => camera.current?.fit());
+      return 'Arranged ' + jobs.length + ' tasks around your notes.';
+    }
+    if (type === 'unfollow') {
+      track(null);
+      return 'Stopped following.';
+    }
+    if (type === 'note') {
+      const spot = freeSlots(
+        [...noteRows, ...Object.values(spots)],
+        cam.point(),
+        root.current.clientWidth < 600,
+      )();
+      await storeNote({ ...spot, text: cmd.text }, false, false, true);
+      return 'Added the note to your canvas.';
+    }
+    if (type === 'clear') {
+      if (cmd.resolve) {
+        const note = pickNote();
+        if (!note) throw Error('Which note? Use its text or number.');
+        return { note };
+      }
+      if (!cmd.approved) throw Error('Confirm before deleting.');
+      await storeNote({ ...cmd.note, old: cmd.note }, true, false, true);
+      return 'Deleted the selected note.';
+    }
+    if (type === 'move' || type === 'center') {
+      const n =
+        cmd.kind === 'note' || /^note\s/i.test(target)
+          ? resolveNote(noteRows, target.replace(/^note\s+/i, ''))
+          : null;
+      const j = n
+        ? null
+        : cmd.kind === 'note'
+          ? null
+          : resolveJob(jobs, target.replace(/^(task|swarm|job|run)\s+/i, ''));
+      const note = n || (!j && type === 'center' && pickNote());
+      if (!j && !note) throw Error('Choose a unique card by title or number.');
+      const point = pointFor(note || spots[jobKey(j)]);
+      if (type === 'move') {
+        point.x += dx;
+        point.y += dy;
+        if (note)
+          await storeNote(
+            { ...point, old: note, text: note.text.slice(prefix.length) },
+            false,
+            true,
+            true,
+          );
+        else place({ ...spots, [jobKey(j)]: point });
+      }
+      focusCard(point);
+      return (
+        (type === 'move' ? 'Moved ' : 'Centered on ') +
+        (j ? j.brief : note.text.slice(prefix.length)).slice(0, 100) +
+        '.'
+      );
+    }
+    if (type === 'project' || type === 'createProject') {
+      if (!pid) throw Error('Sign in to manage projects.');
+      if (type === 'createProject') {
+        if (!cmd.approved) throw Error('Confirm before creating a project.');
+        const company = workspace.catalog.find((p) => p.projectId === pid).id;
+        const added = await api('project', {
+          company,
+          name: cmd.name,
+          projectId: pid,
+        });
+        bridge.current.switchTo(added.projectId);
+        return 'Created ' + cmd.name + '.';
+      }
+      const project = resolveProject(workspace.catalog, target);
+      if (!project)
+        throw Error(
+          'Choose one project from ' +
+            workspace.catalog.map((p) => p.title).join(', ') +
+            '.',
+        );
+      bridge.current.switchTo(project.projectId);
+      return 'Switched to ' + project.title + '.';
+    }
+    if (type === 'stop' || type === 'retry') {
+      if (cmd.resolve) {
+        const job = found(
+          target ? pickJob() : jobs.length === 1 ? jobs[0] : null,
+        );
+        if (type === 'retry' && job.device)
+          throw Error('Start a new device run with this brief.');
+        return { job };
+      }
+      if (!cmd.approved || !cmd.job)
+        throw Error('Confirm the selected task first.');
+      const job = cmd.job;
+      if (job.device) {
+        if (type !== 'stop' || !deviceControl.current.stop(job.id))
+          throw Error('That task is no longer running on this device.');
+      } else {
+        await api(type === 'stop' ? 'cancel' : 'resume', {
+          id: job.id,
+          projectId: pid,
+          confirm: true,
+        });
+        bridge.current.refresh().catch(() => {});
+      }
+      return type === 'stop' ? 'Stop requested.' : 'Resumed this task.';
+    }
+    if (type === 'follow') {
+      const j = found(pickJob());
+      track(jobKey(j));
+      expand(null);
+      focusCard(spots[jobKey(j)]);
+      return (
+        'Following ' + j.brief + '. Pan or say “Stop following” to release.'
+      );
+    }
+    if (type === 'show' || type === 'status') {
+      const rows = target ? [found(pickJob())] : jobs;
+      if (cmd.view === 'branch') {
+        const branches = rows.filter((j) => j.git);
+        if (branches.length) {
+          focusCard(spots[jobKey(branches[0])]);
+          return branches
+            .slice(0, 8)
+            .map(
+              ({ git: g }) =>
+                g.repo +
+                ' · ' +
+                g.branch +
+                ' · ' +
+                g.status +
+                ' ' +
+                g.commit?.slice(0, 8),
+            )
+            .join('\n');
+        }
+        if (target) return 'This task has no Git branch.';
+        if (api && workspace?.git) {
+          const head = await api('commits', { projectId: pid });
+          return (
+            head.repo +
+            ' / ' +
+            head.branch +
+            '\n' +
+            head.commits
+              .slice(0, 3)
+              .map((c) => c.sha.slice(0, 7) + ' ' + c.message)
+              .join('\n')
+          );
+        }
+        return 'No Git branches for this project yet. Sign in and connect a repository to publish an approved task.';
+      }
+      if (!rows.length)
+        return 'No tasks yet. Say “Start a swarm to…” followed by your brief.';
+      const selected = target ? rows[0] : follow || pending[0] || rows[0];
+      if (cmd.view === 'handoffs') {
+        focusCard(spots[jobKey(selected)]);
+        const trail = selected.activity?.handoffs || [];
+        return trail.length
+          ? trail.map((h) => person(h.employee) + ' · ' + h.summary).join('\n')
+          : 'No handoffs have been saved for this task yet.';
+      }
+      if (target) focusCard(spots[jobKey(selected)]);
+      else if (cmd.view === 'swarms') cam.fit();
+      return rows
+        .slice(0, 6)
+        .map(
+          (j) =>
+            '#' +
+            (jobs.indexOf(j) + 1) +
+            ' ' +
+            j.brief.slice(0, 60) +
+            ' · ' +
+            describe(j) +
+            (cmd.view === 'swarms'
+              ? ' · ' + team(j).map(person).join(' → ')
+              : ''),
+        )
+        .join('\n');
+    }
+    throw Error('Try “help” for a list of actions.');
+  }
+
   callbacks.current = {
     onBlank: newNote,
+    onNavigate: () => track(null),
     onMove,
     onZoom(z) {
       zoomLabel.current.textContent = Math.round(z * 100) + '%';
@@ -364,18 +639,25 @@ function Canvas({
         document.querySelector('dialog[open]')
       )
         return;
+      if (['f', '0', '+', '=', '-'].includes(e.key.toLowerCase())) track(null);
       switch (e.key.toLowerCase()) {
         case 'escape':
           menu.current.open = false;
+          expand(null);
+          track(null);
+          donna.current?.hide();
           break;
         case 'n':
           newNote();
           break;
+        case '/':
+          donna.current.focus();
+          break;
         case 't':
-          open('Assign');
+          donna.current.start();
           break;
         case 'r':
-          open('Runs');
+          browse();
           break;
         case 'f':
           camera.current.fit();
@@ -412,6 +694,7 @@ function Canvas({
           [FileInput, 'Import chats', 'Import'],
         ]
       : []),
+    [History, 'Run history', 'Runs'],
     [PanelsTopLeft, 'Whiteboards', 'Boards'],
     ...(workspace?.account
       ? [[Settings2, 'Account and connections', 'Account']]
@@ -428,17 +711,31 @@ function Canvas({
         >
           {empty && (
             <span className="ac-guide">
-              Drag to pan · Scroll to zoom · Double-click to add a note
+              Ask Donna to start a swarm or add a note
             </span>
           )}
           {jobs.map(
-            (job) =>
+            (job, index) =>
               spots[jobKey(job)] && (
                 <Task
                   key={jobKey(job)}
                   job={job}
                   point={spots[jobKey(job)]}
-                  onOpen={() => openResult(job)}
+                  pid={pid}
+                  api={api}
+                  disconnected={workspace?.disconnected}
+                  index={index + 1}
+                  expanded={expanded === jobKey(job)}
+                  toggle={() => openCard(job)}
+                  following={tracking === jobKey(job)}
+                  follow={() => {
+                    if (tracking === jobKey(job)) track(null);
+                    else {
+                      track(jobKey(job));
+                      focusCard(spots[jobKey(job)]);
+                    }
+                  }}
+                  control={(type, job) => donna.current.action(type, job)}
                 />
               ),
           )}
@@ -504,7 +801,7 @@ function Canvas({
         <button
           className="ac-primary"
           title="New task (T)"
-          onClick={() => open('Assign')}
+          onClick={() => donna.current.start()}
         >
           <Plus />
           New task
@@ -517,18 +814,33 @@ function Canvas({
           <StickyNote />
           Note
         </button>
-        <button title="Runs (R)" onClick={() => open('Runs')}>
+        <button title="Runs (R)" onClick={browse}>
           <History />
           Runs
         </button>
-        {hasDirector && (
-          <button aria-label="Talk to Donna" onClick={() => open('Chat')}>
-            <MessageCircle />
-            <span>Donna</span>
-          </button>
-        )}
       </nav>
-      <div className="ac-bar ac-zoom">
+      {workspace?.disconnected && (
+        <button
+          className="ac-offline"
+          onClick={() => bridge.current.refresh().catch(() => {})}
+        >
+          Connection lost · Retry
+        </button>
+      )}
+      <Donna
+        handle={donna}
+        api={api}
+        pid={pid}
+        workspace={workspace}
+        busy={busy}
+        run={dispatch}
+        control={control}
+        open={open}
+        covered={covered || !!draft}
+        followed={follow ? jobs.indexOf(follow) + 1 : 0}
+        unfollow={() => track(null)}
+      />
+      <div className="ac-bar ac-zoom" onClickCapture={() => track(null)}>
         <button
           aria-label="Zoom out"
           onClick={() => camera.current.zoomBy(0.8)}
@@ -572,7 +884,7 @@ function Canvas({
           issue={error}
           assign={(text) => {
             edit(null);
-            open('Assign', { prefill: text });
+            donna.current.start(text);
           }}
         />
       )}
@@ -581,6 +893,8 @@ function Canvas({
 }
 
 function Atlas() {
+  const bridge = useRef(),
+    deviceControl = useRef();
   const [workspace, update] = useState(null),
     [request, desk] = useState(linked),
     [studio, panel] = useState(null),
@@ -605,11 +919,6 @@ function Atlas() {
         ...args,
       });
   }
-  function openResult(job) {
-    const args = { linkedRun: job.id };
-    if (job.device) panel({ ...args, device: true, tab: 'Run' });
-    else desk({ ...args, tab: 'Runs' });
-  }
   useEffect(() => {
     function follow() {
       const r = linked();
@@ -626,13 +935,15 @@ function Atlas() {
         workspace={workspace}
         jobs={jobs}
         open={open}
-        openResult={openResult}
+        deviceControl={deviceControl}
+        bridge={bridge}
         busy={busy}
         covered={!!(studio || request)}
         historyReady={!!device?.historyReady}
       />
       {hasDirector && (
         <Director
+          canvasBridge={bridge}
           Face={Face}
           headers={headers}
           request={request}
@@ -645,6 +956,7 @@ function Atlas() {
         />
       )}
       <Studio
+        canvasControl={deviceControl}
         Face={Face}
         headers={headers}
         request={studio}

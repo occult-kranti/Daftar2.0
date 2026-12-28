@@ -1,6 +1,6 @@
 // Sizes include the gutter. A card's stored coordinate is its top left.
-export const width = 252,
-  height = 144;
+export const width = 312,
+  height = 236;
 const dx = width + 20,
   dy = height + 20;
 export const topLeft = ({ x, y }) => ({
