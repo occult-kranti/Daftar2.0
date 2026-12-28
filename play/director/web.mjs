@@ -77,7 +77,7 @@ export async function web(req, bindings, assets, ctx, remote = fetch) {
   if (['/', '/guest', '/index.html'].includes(pathname)) {
     if (!identity && pathname !== '/guest')
       return html(
-        welcome(new URL(req.url).searchParams.get('theme') === 'atlas'),
+        welcome(new URL(req.url).searchParams.get('theme') === 'atlas', assets),
         req,
       );
     const shell = await route(

@@ -9,7 +9,7 @@ await build({
   splitting: true,
   format: 'esm',
   minify: true,
-  loader: { '.woff2': 'file' },
+  loader: { '.woff2': 'file', '.webp': 'file' },
   define: { __PORTABLE__: 'false', 'process.env.NODE_ENV': '"production"' },
 });
 await copyFile('play/index.html', 'dist/play/index.html');

@@ -1,22 +1,10 @@
 import React, { memo, useLayoutEffect, useRef } from 'react';
-import { drawPerson } from '../art/index.js';
+import { Portrait, PortraitDefs } from './Portrait.jsx';
+import interior from './atelier.webp';
 import { rooms } from './plan-geometry.js';
 import { mountPlan } from './plan-camera.js';
 import './plan.css';
 
-const frames = new Map();
-function person(i, mood = 'idle', dir = 'S', f = 0) {
-  const key = [i, mood, dir, f].join();
-  if (!frames.has(key)) {
-    const c = document.createElement('canvas');
-    c.width = 48;
-    c.height = 56;
-    drawPerson(c.getContext('2d'), i, dir, mood, f);
-    frames.set(key, c.toDataURL());
-  }
-  return frames.get(key);
-}
-const employee = { daisy: 0, arthur: 1, henry: 2, inez: 3, nora: 4, donna: 6 };
 const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 function Furniture({
   item: {
@@ -413,17 +401,99 @@ const Drawing = memo(function Drawing() {
     </g>
   );
 });
+const widths = [163, 151, 186, 133, 209, 121];
+const Interior = memo(function Interior() {
+  return (
+    <g aria-hidden="true" className="bp-interior">
+      <rect
+        className="bp-plinth"
+        x="60"
+        y="70"
+        rx="5"
+        width="1080"
+        height="648"
+      />
+      <image
+        href={interior}
+        x="60"
+        y="66"
+        width="1080"
+        height="648"
+        preserveAspectRatio="none"
+      />
+      {rooms.map(({ left, right, number, name, upper }, i) => (
+        <g
+          className="bp-room-title"
+          key={number}
+          transform={
+            'translate(' + (left + right) / 2 + ' ' + (upper ? 99 : 483) + ')'
+          }
+        >
+          <rect
+            className="bp-department"
+            x={-widths[i] / 2}
+            y="-15"
+            width={widths[i]}
+            height="30"
+            rx="7"
+          />
+          <text x={-widths[i] / 2 + 12} y="5" className="bp-code">
+            {number}
+          </text>
+          <path
+            d={'M' + (46 - widths[i] / 2) + ' -7v14'}
+            stroke="white"
+            opacity=".34"
+            strokeWidth="1"
+          />
+          <text className="bp-dept-title" x={-widths[i] / 2 + 56} y="5.7">
+            {name}
+          </text>
+        </g>
+      ))}
+      <g className="bp-hallmark" transform="translate(107 390)">
+        <path
+          d="M0 8V-8h16V8ZM0 0H16M8 -8V0"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          fill="none"
+        />
+        <text x="26" y="5">
+          MAIN HALL
+        </text>
+      </g>
+      <g
+        className="bp-hallmark"
+        transform="translate(1084 392)"
+        textAnchor="middle"
+      >
+        <circle r="22" fill="none" stroke="currentColor" strokeWidth="1" />
+        <path
+          d="M-8 12L0 -15L8 12L0 6Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        />
+        <path d="M-8 12L0 -15V6Z" fill="currentColor" />
+        <text y="-29">N</text>
+      </g>
+      <Dimension x={60} y={31} length={320} label="8.0 m" />
+      <Dimension x={380} y={31} length={440} label="11.0 m" />
+      <Dimension x={820} y={31} length={320} label="8.0 m" />
+      <Dimension x={60} y={750} length={1080} label="27.0 m" />
+      <Dimension x={1175} y={66} length={648} label="16.2 m" angle={90} />
+      <Dimension x={25} y={714} length={648} label="16.2 m" angle={-90} />
+    </g>
+  );
+});
 function Staff({ room: { x, y, id }, p, onSelect, selected }) {
-  const pose =
-    { blocked: 'blocked', done: 'review', working: 'working' }[p.state] ||
-    'idle';
   return (
     <g
       role="button"
       tabIndex={0}
-      aria-label={`${p.name}, ${p.role}, ${p.state}`}
+      aria-label={p.name + ', ' + p.role + ', ' + p.state}
       aria-pressed={selected}
-      transform={`translate(${x} ${y})`}
+      transform={'translate(' + x + ' ' + y + ')'}
       data-person={id}
       className={'bp-staff bp-' + p.state}
       onClick={(e) => {
@@ -439,76 +509,46 @@ function Staff({ room: { x, y, id }, p, onSelect, selected }) {
       <title>
         {p.name} · {p.role} · {p.state}
       </title>
-      <rect x="-40" y="-45" width="80" height="98" fill="transparent" />
-      <circle className="bp-halo" r="33" />
-      <g className="bp-bob">
-        <image
-          className="bp-sprite"
-          href={person(employee[id], pose)}
-          x="-32"
-          y="-38"
-          width="64"
-          height="75"
-        />
-        {pose === 'working' && (
-          <image
-            className="bp-sprite bp-type"
-            href={person(employee[id], pose, 'S', 1)}
-            x="-32"
-            y="-38"
-            width="64"
-            height="75"
-          />
-        )}
-      </g>
-      <g transform="translate(0 42)">
-        <rect
-          className="bp-name"
-          x="-49"
-          y="-13"
-          width="98"
-          height="26"
-          rx="5"
-        />
-        <g transform="translate(-34 0)">
-          {p.state === 'blocked' ? (
-            <>
-              <rect
-                x="-8"
-                y="-8"
-                rx="2"
-                width="16"
-                height="16"
-                fill="var(--signal)"
-              />
-              <path d="M0 -5v6M0 3v2" strokeWidth="3" stroke="#10213b" />
-            </>
-          ) : p.state === 'working' ? (
+      <rect x="-46" y="-36" width="92" height="98" fill="transparent" />
+      <g className="bp-badge">
+        <circle r="38" className="bp-ring" />
+        <circle r="32.5" className="bp-halo" />
+        <Portrait i={p.i} radius={30} />
+        <g className="bp-signal" transform="translate(23 20)">
+          <circle r="9" fill="var(--signal)" stroke="white" strokeWidth="2.6" />
+          {p.state === 'blocked' && (
+            <path d="M0 -5v6M0 3v2" stroke="white" strokeWidth="2.8" />
+          )}
+          {p.state === 'done' && (
             <path
-              className="bp-work"
-              d="M-6 5V-1M-1 5V-6M4 5V-3"
-              stroke="var(--signal)"
-              strokeWidth="3"
-            />
-          ) : p.state === 'done' ? (
-            <path
-              d="M-7 0l5 5 9 -10"
+              d="M-4 0l3 3 5 -6"
               fill="none"
-              stroke="var(--signal)"
-              strokeWidth="3"
+              stroke="white"
+              strokeWidth="2"
             />
-          ) : (
+          )}
+          {p.state === 'working' && (
             <circle
-              r="5"
-              strokeWidth="2.2"
+              r="11"
               fill="none"
               stroke="var(--signal)"
+              className="bp-working-pulse"
             />
           )}
         </g>
-        <text x="8" y="6" textAnchor="middle">
-          {p.name}
-        </text>
+        <g transform="translate(0 46)">
+          <rect
+            className="bp-name"
+            x="-39"
+            y="-14"
+            width="78"
+            height="28"
+            rx="14"
+          />
+          <text y="5.9" textAnchor="middle">
+            {p.name}
+          </text>
+        </g>
       </g>
     </g>
   );
@@ -521,19 +561,20 @@ export function Plan({
   apiRef,
   onZoom,
   tool = 'select',
+  blueprint,
   children,
 }) {
-  const root = useRef(null);
-  const current = useRef();
+  const root = useRef(null),
+    current = useRef();
   current.current = { onSelect, onBlank, onZoom, tool };
-  useLayoutEffect(
-    () => mountPlan(root.current, current, apiRef, person),
-    [apiRef],
-  );
+  useLayoutEffect(() => mountPlan(root.current, current, apiRef), [apiRef]);
+  useLayoutEffect(() => {
+    if (blueprint) apiRef.current?.syncGrid();
+  }, [blueprint, apiRef]);
   return (
     <div
       ref={root}
-      className="bp-root"
+      className={'bp-root' + (blueprint ? ' is-blueprint' : '')}
       data-tool={tool}
       tabIndex={0}
       aria-label="Office floor one. Walk using WASD, arrow keys or tap. Drag to pan and pinch or scroll to zoom."
@@ -549,37 +590,57 @@ export function Plan({
             <path d="M0 6L6 0" stroke="#75ccf7" opacity=".38" />
           </pattern>
           <pattern
+            id="bp-dot"
+            width="20"
+            height="20"
+            patternUnits="userSpaceOnUse"
+          >
+            <circle cx="10" cy="10" r="1.05" fill="#809893" opacity=".38" />
+          </pattern>
+          <pattern
             id="bp-grid"
             width="100"
             height="100"
             patternUnits="userSpaceOnUse"
           >
-            <path
-              d="M0 100V0H100"
-              fill="none"
-              stroke="#5fa1cf"
-              strokeWidth="1.4"
-              opacity=".35"
-            />
-            <path
-              d="M20 0V100M40 0V100M60 0V100M80 0V100M0 20H100M0 40H100M0 60H100M0 80H100"
-              fill="none"
-              stroke="#78bcf1"
-              opacity=".11"
-            />
+            {blueprint ? (
+              <path
+                d="M0 0H100V100M20 0V100M40 0V100M60 0V100M80 0V100M0 20H100M0 40H100M0 60H100M0 80H100"
+                fill="none"
+                stroke="#729bb5"
+                strokeWidth="1"
+                opacity=".17"
+              />
+            ) : (
+              <rect width="100" height="100" fill="url(#bp-dot)" />
+            )}
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#bp-grid)" />
+        <rect
+          width="100%"
+          height="100%"
+          fill={blueprint ? 'url(#bp-grid)' : 'url(#bp-dot)'}
+        />
       </svg>
       <svg className="bp-world" width="1200" height="780">
-        <Drawing />
+        <PortraitDefs />
+        {blueprint ? <Drawing /> : <Interior />}
         <polyline
           className="bp-path"
+          vectorEffect="non-scaling-stroke"
           fill="none"
-          stroke="#ffda85"
           strokeWidth="3"
-          strokeDasharray="5 5"
+          strokeDasharray="3 7"
+          strokeLinecap="round"
           pointerEvents="none"
+        />
+        <circle
+          className="bp-target"
+          fill="none"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+          pointerEvents="none"
+          visibility="hidden"
         />
         {rooms.map((room) => {
           const p = people.find((a) => a.id === room.id);
@@ -587,10 +648,8 @@ export function Plan({
             p && (
               <Staff
                 key={room.id}
-                room={room}
-                p={p}
-                selected={selected === room.id}
-                onSelect={onSelect}
+                {...{ room, p, onSelect }}
+                selected={room.id === selected}
               />
             )
           );
@@ -600,21 +659,49 @@ export function Plan({
           pointerEvents="none"
           transform="translate(600 390)"
         >
-          <circle r="30" fill="#ffc86633" stroke="#ffd584" strokeWidth="2" />
-          <image
-            className="bp-sprite"
-            href={person(5)}
-            x="-28"
-            y="-35"
-            width="56"
-            height="65"
-          />
-          <text textAnchor="middle" y="47">
-            YOU
-          </text>
+          <circle className="bp-aura" r="35" />
+          <g className="bp-direction">
+            <path
+              d="M0 -41L-8 -30H8Z"
+              strokeLinejoin="round"
+              stroke="#fff"
+              strokeWidth="1.6"
+              fill="#007361"
+            />
+          </g>
+          <circle r="28.5" stroke="white" strokeWidth="2.4" fill="#007361" />
+          <Portrait i={5} radius={25} />
+          <g className="bp-you" transform="translate(0 36)">
+            <rect x="-26" y="-11" width="52" height="23" rx="11.5" />
+            <text textAnchor="middle" y="6">
+              You
+            </text>
+          </g>
         </g>
         <g className="bp-notes">{children}</g>
       </svg>
+      {[-1, 1].map((direction) => (
+        <button
+          key={direction}
+          type="button"
+          className={'bp-wing ' + (direction < 0 ? 'west' : 'east')}
+          aria-label={
+            direction < 0 ? 'Rooms to the left' : 'Rooms to the right'
+          }
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => apiRef.current?.wing(direction)}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path
+              d={direction < 0 ? 'M13 4L7 10L13 16' : 'M7 4L13 10L7 16'}
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ))}
     </div>
   );
 }

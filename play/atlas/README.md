@@ -4,6 +4,12 @@
 
 Use **Atlas** or **Classic** in the top bar to change the theme. On a small screen Classic is in the office menu. The browser remembers your selection. An explicit theme link overrides the saved preference for that visit. Account work continues across switches. Finish device work first.
 
+## One floor, two views
+
+**Interior** opens the furnished office on your first visit to Atlas. **Blueprint** shows the same rooms as a technical drawing. Changing the layer keeps your position, camera and pins in place. This browser remembers the layer you chose.
+
+On phones the view starts in the center of the building. Tap the corridor arrows to see adjacent rooms without moving your character. Choose **Fit whole office** to see all six rooms. With reduced motion enabled on your device, tap-to-walk and camera changes happen immediately and dragging stops when you lift your finger.
+
 ## Work from the floor
 
 - Walk with WASD, arrows or a tap. Drag to pan. Scroll or pinch around the point under your fingers. **F** fits the sheet, **H** selects the hand, **V** returns to walking and **N** places a note. **Find me** recenters the player.
@@ -36,6 +42,8 @@ Test checks Cloudflare Worker listing or Supabase Auth settings. To transfer a c
 
 Run `npm test`, `npm run build`, `npm run pages`, then `node play/studio/site-build.mjs --public-office`. Run `node play/director/verify-public.mjs` for Classic and `ATLAS=1 node play/director/verify-public.mjs` for the Atlas browser suite. Set SHOTS to an absolute directory for captures. Tests use synthetic local identities and mock paid providers. The short wheel trace measures animation frame scheduling in headless Chromium. It is not a physical-device or 200-person benchmark.
 
-### Release measurements
+### Interior release checks
 
-The build passed 206 Node tests. The Atlas browser suite checked 1440 × 900, 1024 × 768, 390 × 844, 375 × 812 and 320 × 619. There were no page exceptions or measured horizontal overflow in the tested layout regions. In the 1440 × 900 synthetic wheel test the six-person floor rose from 20 to 58 frames per second, with the 95th percentile frame interval falling from 83.4 to 16.8 ms over 48 intervals. The browser loaded approximately 438 KiB of JavaScript by the first view in the hosted test harness. Local and browser-only builds use different bundles. The portable test created, verified and downloaded a local extractive artifact.
+Run `node play/atlas/verify-interior.mjs` after the public Worker build. It tests the welcome screen, room navigation, layer persistence, portrait selection, assignments, campus and keyboard walking using isolated profiles at 1440, 390 and 320 pixels. Set `SHOTS` for captures. The two WebP resources are the furnished floor and a shared portrait sheet. Both are emitted with content hashes.
+
+The release passed all 206 Node tests. The Atlas browser suite checked 1440 × 900, 1024 × 768, 390 × 844, 375 × 812 and 320 × 619. No page exceptions or horizontal overflow were detected in the tested regions. At 1440 × 900 a 48-frame wheel test on the six-person floor averaged 53 fps, with a median frame interval of 16.7 ms and a 95th percentile of 33.4 ms. The harness loaded about 449 KiB of JavaScript for the initial view. These figures describe headless Chromium in the test workspace. They do not benchmark a large simulated workforce. The standalone edition completed its browser-only extractive assignment and download test.

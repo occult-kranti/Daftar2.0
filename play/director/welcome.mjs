@@ -1,6 +1,8 @@
 // Title art rendered from the office room and staff sprites, with rooftop and city scenery.
 // Kept inline so the public entry doesn't need game code, fonts or an authenticated asset request.
-export function welcome(atlas = false) {
+import { atlasWelcome } from './atlas-welcome.mjs';
+export function welcome(atlas = false, assets) {
+  if (atlas) return atlasWelcome(assets);
   return `<!doctype html>
 <html lang="en">
 <head>

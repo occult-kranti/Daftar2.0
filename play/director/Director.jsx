@@ -108,7 +108,13 @@ export function Director({Face,headers,request,close,update,localPanel}){
  useEffect(()=>{if(error)modal.current?.querySelector('[role=alert]')?.scrollIntoView({block:'nearest'})},[error])
  useEffect(()=>{chatEnd.current?.scrollIntoView({block:'nearest'})},[messages,busy,reply])
  useEffect(()=>{
-  if(opened&&current&&tab==='Chat'&&matchMedia('(pointer:fine)').matches)modal.current?.querySelector('.dd-input textarea')?.focus()
+  // The initial Chat fields may unmount after showModal when a deep link
+  // opens a different tab. Keep keyboard focus inside that dialog.
+  if(!opened||!current||!modal.current?.open)return
+  const node=modal.current
+  if(tab==='Chat'&&matchMedia('(pointer:fine)').matches)node.querySelector('.dd-input textarea')?.focus()
+  else if(!node.contains(document.activeElement))
+    node.querySelector('.dd-tabs button[aria-pressed=true], [aria-label="Return to office"]')?.focus({preventScroll:true})
  },[opened,current?.projectId,tab])
  useEffect(()=>{consent(false);grant(false)},[brief,provider,team,phases,rounds,goals,format,notes,pid,preview,shareGit,branch])
  // While a manager is present, a long-lived request also services the durable queue.

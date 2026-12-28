@@ -105,7 +105,7 @@ export const rooms = [
     number: '10' + (i + 1),
     wall: upper ? 330 : 450,
     x: items[0][1],
-    y: upper ? 222 : 520,
+    y: upper ? 222 : 542,
     items: items.map(([type, x, y]) => ({ type, x, y, size: sizes[type] })),
   };
 });

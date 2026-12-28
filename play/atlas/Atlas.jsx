@@ -4,6 +4,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   Box,
+  DraftingCompass,
+  Armchair,
+  Building2,
+  Check,
+  Timer,
+  CircleAlert,
   BriefcaseBusiness,
   ChevronDown,
   ChevronRight,
@@ -28,7 +34,7 @@ import {
   X,
 } from 'lucide-react';
 import { Plan } from './Plan.jsx';
-import { Face } from '../Face.jsx';
+import { Face } from './Portrait.jsx';
 import { directory } from '../v2/directory.js';
 import { Director, hasDirector } from '../director/Director.jsx';
 import { directorRequest } from '../director/client.js';
@@ -38,6 +44,7 @@ import { Studio } from '../studio/Studio.jsx';
 import { headers } from '../sync/client.js';
 import { changeTheme } from '../themes.js';
 import './atlas.css';
+import './atlas-panels.css';
 
 const staff = directory.map(([role, name], i) => ({
   name,
@@ -96,7 +103,27 @@ function Mark() {
     </svg>
   );
 }
+const layerKey = 'daftar.atlas.layer';
+const statusWords = {
+  idle: 'Available',
+  blocked: 'Needs attention',
+  done: 'Delivered',
+  working: 'In progress',
+};
 function Atlas() {
+  const [blueprint, changeLayer] = useState(() => {
+    try {
+      return localStorage.getItem(layerKey) === 'blueprint';
+    } catch {
+      return false;
+    }
+  });
+  function switchLayer(next) {
+    changeLayer(next);
+    try {
+      localStorage.setItem(layerKey, next ? 'blueprint' : 'interior');
+    } catch {}
+  }
   const [workspace, update] = useState(null),
     [request, desk] = useState(() =>
       hasDirector && /^#run=[0-9a-f-]{36}$/.test(location.hash)
@@ -106,10 +133,8 @@ function Atlas() {
   const [studio, panel] = useState(null),
     [device, live] = useState(null);
   const camera = useRef(),
-    level = useRef(1),
     zoomLabel = useRef();
   function scale(z) {
-    level.current = z;
     const el = zoomLabel.current;
     if (el) el.textContent = Math.round(z * 100) + '%';
     document
@@ -301,6 +326,8 @@ function Atlas() {
         <div className="at-top">
           <button
             className="at-mobile"
+            aria-expanded={menu}
+            aria-controls="office-rail"
             aria-label="Office menu"
             onClick={() => toggle(!menu)}
           >
@@ -309,11 +336,7 @@ function Atlas() {
           <div className="at-brand">
             <Mark />
             <b>Daftar</b>
-            <span>
-              ENGINEER
-              <br />
-              ATLAS
-            </span>
+            <span>Engineer Atlas</span>
           </div>
           <div className="at-project">
             {hasDirector ? (
@@ -356,7 +379,11 @@ function Atlas() {
               <ArrowUpRight />
             </a>
           )}
-          <button className="at-cta" onClick={() => open('Chat')}>
+          <button
+            className="at-cta"
+            aria-label={hasDirector ? 'Talk to Donna' : 'Donna'}
+            onClick={() => open('Chat')}
+          >
             <Face i={6} size={32} />
             <span>{hasDirector ? 'Talk to ' : ''}Donna</span>
             <ArrowRight />
@@ -370,10 +397,12 @@ function Atlas() {
               onClick={() => toggle(false)}
             />
           )}
-          <div className={'at-rail' + (menu ? ' is-open' : '')}>
-            <div className="at-label">
-              WORKSPACE<span>01</span>
-            </div>
+          <div
+            id="office-rail"
+            inert={mobile && !menu}
+            className={'at-rail' + (menu ? ' is-open' : '')}
+          >
+            <div className="at-label">Workspace</div>
             {links.map(([tab, Icon, text]) => (
               <button key={tab} onClick={() => open(tab)}>
                 <Icon />
@@ -384,7 +413,7 @@ function Atlas() {
               </button>
             ))}
             <div className="at-label at-divide">
-              ON THE FLOOR<span>06</span>
+              Team<span>{people.length}</span>
             </div>
             {people.map((p) => (
               <button
@@ -400,9 +429,17 @@ function Atlas() {
                 </span>
                 <i
                   className={'at-signal ' + p.state}
-                  title={p.state}
-                  aria-label={p.state}
-                />
+                  title={statusWords[p.state]}
+                  aria-label={statusWords[p.state]}
+                >
+                  {p.state === 'blocked' ? (
+                    <CircleAlert />
+                  ) : p.state === 'done' ? (
+                    <Check />
+                  ) : p.state === 'working' ? (
+                    <Timer />
+                  ) : null}
+                </i>
               </button>
             ))}
             <div className="at-lower">
@@ -430,10 +467,26 @@ function Atlas() {
           <div className="at-sheet">
             <div className="at-head">
               <span className="at-title">
-                <Layers />
-                Floor plan
+                <Building2 /> Floor 01
               </span>
-              <span className="at-sheet-id">A–101</span>
+              <div className="at-layer" role="group" aria-label="Floor view">
+                <IconButton
+                  title="Interior"
+                  icon={Armchair}
+                  aria-pressed={!blueprint}
+                  onClick={() => switchLayer(false)}
+                >
+                  <span>Interior</span>
+                </IconButton>
+                <IconButton
+                  title="Blueprint"
+                  icon={DraftingCompass}
+                  aria-pressed={blueprint}
+                  onClick={() => switchLayer(true)}
+                >
+                  <span>Blueprint</span>
+                </IconButton>
+              </div>
               <div className="at-actions" role="group" aria-label="Tools">
                 {tools.map(([id, Icon, title]) => (
                   <IconButton
@@ -459,7 +512,7 @@ function Atlas() {
                 <button
                   ref={zoomLabel}
                   title="Reset to 100%"
-                  onClick={() => camera.current.zoomBy(1 / level.current)}
+                  onClick={() => camera.current.zoomTo(1)}
                 >
                   100%
                 </button>
@@ -482,6 +535,7 @@ function Atlas() {
             </div>
             <div className="at-drawing">
               <Plan
+                blueprint={blueprint}
                 people={people}
                 selected={selected}
                 onSelect={focus}
@@ -541,12 +595,13 @@ function Atlas() {
               )}
               {person && (
                 <div
+                  key={person.id}
+                  role="region"
                   className="at-detail"
                   aria-label={person.name + ' inspector'}
                 >
                   <div className="at-label">
-                    STAFF FILE · 0
-                    {staff.findIndex((s) => s.id === person.id) + 1}
+                    Team member
                     <IconButton
                       icon={X}
                       title="Close inspector"
@@ -596,6 +651,12 @@ function Atlas() {
                     <PanelsTopLeft />
                     Open whiteboard
                   </button>
+                  {person.id === 'donna' && (
+                    <button onClick={() => open('Chat')}>
+                      <ArrowUpRight />{' '}
+                      {hasDirector ? 'Talk to Donna' : 'Open Donna’s panel'}
+                    </button>
+                  )}
                 </div>
               )}
               {editing && (
@@ -740,6 +801,7 @@ function Atlas() {
     </>
   );
 }
+document.body.dataset.office = 'atlas';
 document.title = 'Engineer Atlas · Daftar';
 document.querySelector('#map').remove();
 const root = document.querySelector('#ui');

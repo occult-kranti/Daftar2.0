@@ -1,1 +1,1 @@
-import{a as t}from"./chunk-OUBBPRXV.js";import"./chunk-SQE76S5B.js";document.documentElement.dataset.theme=t();document.documentElement.dataset.theme==="atlas"?await import("./Atlas-3HQF4OXW.js"):await import("./classic-NJ6REUQX.js");
+import{a as t}from"./chunk-OUBBPRXV.js";import"./chunk-SQE76S5B.js";document.documentElement.dataset.theme=t();document.documentElement.dataset.theme==="atlas"?await import("./Atlas-H3LULHPI.js"):await import("./classic-3IECOZKL.js");

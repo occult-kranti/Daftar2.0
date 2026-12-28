@@ -9,7 +9,7 @@ await build({
   format: 'esm',
   outdir: 'dist/portable',
   splitting: true,
-  loader: { '.woff2': 'file' },
+  loader: { '.woff2': 'file', '.webp': 'file' },
   define: { 'process.env.NODE_ENV': '"production"', __PORTABLE__: 'true' },
   plugins: [
     {

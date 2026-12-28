@@ -26,9 +26,10 @@ for (const file of await readdir('dist/portable')) {
     js: 'text/javascript',
     wasm: 'application/wasm',
     woff2: 'font/woff2',
+    webp: 'image/webp',
   }[file.split('.').pop()];
   if (!type) continue;
-  const compress = !file.endsWith('.woff2');
+  const compress = !file.endsWith('.woff2') && !file.endsWith('.webp');
   assets[file] = [
     type,
     (compress ? gzipSync(data, { level: 9 }) : data).toString('base64'),

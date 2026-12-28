@@ -442,3 +442,151 @@ dialog.wb {
     bottom: 5px;
   }
 }
+
+/* Both board types are portals. The mounted office owns their theme. */
+body[data-office='atlas'] :is(dialog.wb, .project-board-load) {
+  --wb-ink: #193231;
+  --wb-paper: #fffefa;
+  --wb-edge: #dce4df;
+  --wb-accent: #006c60;
+  --wb-soft: #eef5f1;
+  color: var(--wb-ink);
+  background: var(--wb-paper);
+  border: 1px solid var(--wb-edge);
+  border-radius: 17px;
+  box-shadow: 0 22px 84px #102d2833;
+  font-family: 'DM Sans Variable', system-ui, sans-serif;
+}
+body[data-office='atlas'] :is(dialog.wb, .project-board-load)::backdrop {
+  background: #143a346b;
+  backdrop-filter: blur(6px);
+}
+body[data-office='atlas'] .wb .wb-top {
+  gap: 9px;
+  padding: 14px 21px;
+  border-bottom: 1px solid var(--wb-edge);
+}
+body[data-office='atlas'] .wb-portrait {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e0ede6 no-repeat;
+  background-size: 400% 200%;
+  box-shadow: inset 0 0 0 1px #132c2512;
+}
+body[data-office='atlas'] .wb-title {
+  min-width: 0;
+  padding-left: 3px;
+  gap: 3px;
+}
+body[data-office='atlas'] .wb-title strong {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -.04em;
+}
+body[data-office='atlas'] .wb-title span,
+body[data-office='atlas'] .wb-hint {
+  font: 500 13px/1.35 'DM Sans Variable', system-ui, sans-serif;
+  color: #536965;
+}
+body[data-office='atlas'] .wb-title :is(span,strong) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body[data-office='atlas'] .wb button svg { stroke-width: 1.75; }
+body[data-office='atlas'] .wb button:focus-visible { outline-color: #008472; }
+body[data-office='atlas'] .wb .wb-group,
+body[data-office='atlas'] .wb .wb-colors { border-color: var(--wb-edge); }
+body[data-office='atlas'] .project-board-bar {
+  border-color: #d6e5df;
+  padding: 7px 21px;
+  letter-spacing: -.01em;
+}
+body[data-office='atlas'] .project-board-bar:not([data-alert='true']) {
+  color: #1a6558;
+  background: var(--wb-soft);
+}
+body[data-office='atlas'] .project-board-bar [role='status']::before {
+  content: '';
+  display: inline-block;
+  vertical-align: .1em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 8px;
+  background: currentColor;
+}
+body[data-office='atlas'] :is(.project-board-bar,.project-board-load) button {
+  background: var(--wb-paper);
+  border: 1px solid #c8d9d2;
+  color: #23544c;
+  min-height: 34px;
+  font-weight: 630;
+}
+body[data-office='atlas'] .wb-stage {
+  background-color: #f6f7f3;
+  background-image: radial-gradient(circle,#71908454 1px, transparent 1.2px);
+}
+body[data-office='atlas'] .wb :is(.wb-tools,.wb-zoom,.wb-menu) {
+  background: var(--wb-paper);
+  border: 1px solid #d1ddd6;
+  border-radius: 13px;
+  box-shadow: 0 3px 6px #23463907, 0 8px 20px #2346390d;
+}
+body[data-office='atlas'] .wb-tools > button[aria-pressed='true'] {
+  background: var(--wb-accent);
+  color: white;
+}
+body[data-office='atlas'] .wb-colors span { border-width: 1.5px; }
+body[data-office='atlas'] .wb .wb-hint {
+  background: #fffefae8;
+  border: 1px solid var(--wb-edge);
+  border-radius: 9px;
+}
+body[data-office='atlas'] .wb-note {
+  border-radius: 10px;
+  border-color: #213b3221;
+  box-shadow: 0 2px 4px #203c3310, 0 8px 18px #203c330d;
+  background-image: linear-gradient(#fff4,#fff1) !important;
+}
+body[data-office='atlas'] .wb-note textarea {
+  font-size: 16px;
+  font-weight: 520;
+  line-height: 1.45;
+}
+body[data-office='atlas'] .wb-illustration svg {
+  border: 1px solid #223e321c;
+  stroke-width: 1.7;
+  box-shadow: 0 4px 8px #223e3212;
+}
+body[data-office='atlas'] .wb-empty button {
+  background: var(--wb-accent);
+  color: white;
+  border: none;
+  box-shadow: none;
+  min-height: 44px;
+}
+body[data-office='atlas'] .wb-empty button:hover:not(:disabled) { background: #005b50; }
+@media(max-width:620px) {
+  body[data-office='atlas'] dialog.wb { border: none; border-radius: 0; }
+  body[data-office='atlas'] .wb .wb-top {
+    padding: max(9px,env(safe-area-inset-top)) 8px 9px;
+    gap: 1px;
+  }
+  body[data-office='atlas'] .wb-portrait { width: 34px; margin-right: 4px; }
+  body[data-office='atlas'] .wb-title strong { font-size: 16px; }
+  body[data-office='atlas'] .wb-title span { font-size: 11.5px; }
+  body[data-office='atlas'] .project-board-bar { padding: 6px 8px; }
+  body[data-office='atlas'] .project-board-bar button { padding-inline: 7px; }
+  body[data-office='atlas'] .wb .wb-tools { max-width: calc(100% - 22px); }
+}
+@media(max-width:355px) {
+  body[data-office='atlas'] .wb-top button { min-width: 32px; }
+  body[data-office='atlas'] .wb-title strong { font-size: 14px; }
+  body[data-office='atlas'] .wb-title span { font-size: 10.5px; }
+  body[data-office='atlas'] .project-board-bar > span { width: 100%; }
+}

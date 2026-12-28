@@ -55,10 +55,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (await classic(req, res, actor(req))) return;
     const file = req.url.split('?')[0].slice(1) || 'index.html';
-    if (!/^[\w.-]+\.(html|js|css|woff2|wasm)$/.test(file)) throw Error();
+    if (!/^[\w.-]+\.(html|js|css|woff2|wasm|webp)$/.test(file)) throw Error();
     const gz =
       /\bgzip\b/.test(req.headers['accept-encoding'] || '') &&
       !file.endsWith('.woff2') &&
+      !file.endsWith('.webp') &&
       !file.endsWith('.wasm');
     const data = await readFile('dist/play/' + file + (gz ? '.gz' : ''));
     if (gz) res.setHeader('Content-Encoding', 'gzip');
@@ -78,6 +79,7 @@ const server = http.createServer(async (req, res) => {
         js: 'text/javascript',
         css: 'text/css',
         woff2: 'font/woff2',
+        webp: 'image/webp',
         wasm: 'application/wasm',
       }[file.split('.').pop()],
     });

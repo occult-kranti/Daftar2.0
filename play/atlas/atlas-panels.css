@@ -1,0 +1,631 @@
+/* These three dialogs can be portalled to the body. Keep the theme gate on
+   the body itself so switching back to Classic restores its native styles. */
+body[data-office='atlas'] dialog:is(.dd-room, .studio-root, .daftar-export) {
+  --ink: #193231;
+  --paper: #fffefa;
+  --line: #d8dfda;
+  --panel-surface: #f7f7f2;
+  --panel-action: #006c60;
+  --panel-hover: #00554c;
+  --panel-tint: #e6f3ee;
+  --panel-copy: #506361;
+  --panel-field: #879b96;
+  --panel-font:
+    'DM Sans Variable', 'Noto Sans JP Variable', system-ui, sans-serif;
+  --dd-display: var(--panel-font);
+  --dd-ink: var(--ink);
+  --dd-green: var(--panel-action);
+  --dd-sand: var(--panel-surface);
+  --dd-edge: var(--line);
+  --dd-wash: var(--panel-tint);
+  --dd-paper: var(--paper);
+  --dd-copy: var(--panel-copy);
+
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  accent-color: var(--panel-action);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow:
+    0 22px 70px #102b2930,
+    0 4px 14px #102b2914;
+  font: 500 15px/1.48 var(--panel-font);
+  text-align: left;
+  overscroll-behavior: contain;
+
+  &::backdrop {
+    background: #102c2b75;
+    backdrop-filter: blur(3px);
+  }
+  & :is(h2, h3, h4, .ds-top b) {
+    color: var(--ink);
+    font-family: var(--panel-font);
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  & :is(.dd-main, .dd-menu, .dd-scroll, .ds-body, pre) {
+    scrollbar-color: #bccac4 transparent;
+    scrollbar-width: thin;
+    scroll-padding-block: 14px;
+  }
+  & :is(.dd-main, .ds-body, .dg-body) {
+    min-inline-size: 0;
+    overscroll-behavior: contain;
+  }
+  & :is(.dd-main, .ds-body, .dg-body) a {
+    color: var(--panel-action);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  & button {
+    font-weight: 650;
+    border-radius: 8px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  & button:enabled:hover {
+    filter: none;
+  }
+  & button:disabled {
+    cursor: default;
+  }
+  & button svg {
+    flex: none;
+  }
+  & :is(.ds-body, .dg-body, .pc, .dd-main, .dd-menu) label {
+    font-family: var(--panel-font);
+    color: var(--ink);
+    font-weight: 650;
+  }
+  & :is(input:not([type='checkbox'], [type='range']), select, textarea) {
+    color: var(--ink);
+    background-color: white;
+    font-family: var(--panel-font);
+    border-color: var(--panel-field);
+    border-radius: 8px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  & :is(textarea, input)::placeholder {
+    color: #61726f;
+    opacity: 1;
+  }
+  & :is(input[type='checkbox'], input[type='range']) {
+    accent-color: var(--panel-action);
+  }
+  & :is(button, textarea, select, input, a, summary):focus-visible {
+    outline: 2px solid var(--panel-action);
+    outline-offset: 2px;
+  }
+  & :is(.dd-main, .ds-body, .dg-body) :is(pre, .ds-brief, .dg-destination) {
+    background: var(--panel-surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
+  & :is(.dd-main, .ds-body, .dg-body) details {
+    border-color: var(--line);
+  }
+  & :is(.dd-main, .ds-body, .dg-body) summary {
+    color: var(--panel-action);
+    font-weight: 650;
+  }
+
+  /* Identity strip. This belongs to the dialog, not the office toolbar. */
+  & :is(.dd-top, .ds-top, .dg-head) {
+    background: var(--paper);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  & :is(.dd-top, .ds-top) > div {
+    min-width: 0;
+  }
+  & :is(.dd-top, .ds-top) small {
+    font: 700 10px/1.5 var(--panel-font);
+    letter-spacing: 0.12em;
+    color: var(--panel-action);
+  }
+  & :is(.dd-top, .ds-top) canvas {
+    border-radius: 10px;
+    outline: 1px solid #19323114;
+  }
+  & :is(.dd-top, .ds-top, .dg-head) button {
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    min-width: 40px;
+    min-height: 40px;
+  }
+  & :is(.dd-top, .ds-top, .dg-head) button:last-child {
+    padding: 6px;
+  }
+  & :is(.dd-top, .ds-top, .dg-head) button:enabled:hover {
+    background: var(--panel-surface);
+    border-color: var(--panel-field);
+  }
+
+  /* Keep primary, destructive, selected, and ordinary actions distinct. */
+  &
+    :is(.dd-main, .pc-box, .pc-row, .dg-body)
+    button:where(
+      :not(
+        .dd-go,
+        .pc-go,
+        .dg-primary,
+        .dd-remove,
+        .dv-mic,
+        [aria-pressed='true']
+      )
+    ) {
+    background-color: var(--paper);
+  }
+  &
+    :is(.dd-main, .pc-box, .pc-row, .ds-body, .dg-body)
+    button:enabled:hover:where(
+      :not(
+        .dd-go,
+        .pc-go,
+        .dg-primary,
+        .go,
+        .dd-remove,
+        .dv-mic,
+        [aria-pressed='true']
+      )
+    ) {
+    color: var(--panel-hover);
+    background-color: #eff4f0;
+    border-color: #a4bbb4;
+  }
+  &
+    :is(.dd-main, .pc, .ds-body, .dg-body)
+    button:is(.dd-go, .pc-go, .dg-primary, .go) {
+    color: white;
+    background: var(--panel-action);
+    border: 1px solid var(--panel-action);
+    box-shadow: none;
+    font-weight: 700;
+    min-height: 44px;
+  }
+  &
+    :is(.dd-main, .pc, .ds-body, .dg-body)
+    button:is(.dd-go, .pc-go, .dg-primary, .go):enabled:hover {
+    background: var(--panel-hover);
+    border-color: var(--panel-hover);
+  }
+}
+
+body[data-office='atlas'] dialog.dd-room {
+  & .dd-menu {
+    background: var(--panel-surface);
+  }
+  & .dd-tabs button {
+    color: #38504f;
+  }
+  & .dd-tabs button[aria-pressed='true'] {
+    background: var(--panel-action);
+    color: white;
+  }
+  & .dd-tabs button[aria-pressed='false']:enabled:hover {
+    background: #e8ece7;
+    color: var(--ink);
+  }
+  & .dd-tabs b {
+    background: #ffe6b6;
+    color: #624100;
+    font-variant-numeric: tabular-nums;
+  }
+  & .dd-footnote {
+    font-variant-numeric: tabular-nums;
+  }
+  & .dd-main :is(.dd-form, .dd-co, .dd-notice, .dd-credential, .pc-box) {
+    border-color: var(--line);
+    border-radius: 12px;
+    background: var(--panel-surface);
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .dd-main :is(.dd-mode, .dd-qwen) {
+    background: var(--panel-tint);
+    border: 1px solid #c8e1d8;
+    border-radius: 11px;
+  }
+  & .dd-main .dd-check {
+    background: #f0f3ef;
+    color: #304845;
+    font-weight: 500;
+    border-radius: 8px;
+  }
+  & .dd-main .dd-grid button[aria-pressed='true'],
+  & .dd-actions button[aria-pressed='true'] {
+    color: var(--panel-hover);
+    background: var(--panel-tint);
+    border-color: var(--panel-action);
+  }
+  & .dd-record b,
+  & .dd-pill {
+    padding: 4px 9px;
+    font: 700 12px/1.4 var(--panel-font);
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+  }
+  & .dd-grid button > svg,
+  & .dd-record > svg {
+    color: var(--panel-action);
+  }
+  & .dd-actions,
+  & .dd-between > div {
+    min-width: 0;
+  }
+  & .dd-main .dd-import {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  & .dd-import input[type='file'] {
+    padding: 12px;
+    border-style: dashed;
+    background: var(--panel-surface);
+  }
+  & .dd-import input::file-selector-button {
+    margin-right: 10px;
+    padding: 8px 12px;
+    background: var(--paper);
+    color: var(--panel-action);
+    font: 650 14px var(--panel-font);
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    cursor: pointer;
+  }
+  & .dd-import .dd-pick .dd-check {
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    border-radius: 0;
+  }
+  & .dd-import .dd-pick .dd-check:has(:checked) {
+    background: var(--panel-tint);
+  }
+
+  /* Account, project environment and backup settings. */
+  & .dd-account .dd-choices button {
+    background: transparent;
+    color: var(--panel-copy);
+    border-radius: 0;
+    min-height: 44px;
+  }
+  & .dd-account .dd-choices button[aria-pressed='true'] {
+    color: var(--panel-action);
+    border-bottom: 2px solid var(--panel-action);
+    background: transparent;
+  }
+  & .dd-account .dd-credential button.dd-remove {
+    background: transparent;
+    color: #953628;
+  }
+  & .dd-account .dd-credential button.dd-remove:enabled:hover {
+    color: #812c20;
+    background: #fbece7;
+  }
+  & .pc {
+    --pc-ink: var(--ink);
+    --pc-edge: var(--line);
+    --pc-green: var(--panel-action);
+  }
+  & .pc :is(h3, h4) {
+    font-family: var(--panel-font);
+  }
+  & .pc .pc-title > svg,
+  & .pc .pc-badges span[data-on='true'] {
+    color: var(--panel-hover);
+    background: var(--panel-tint);
+  }
+  & .pc .pc-badges span:not([data-on='true']) {
+    color: var(--panel-copy);
+    background: #eff1ed;
+  }
+  & .pc .pc-template {
+    border-color: var(--line);
+    background: var(--paper);
+  }
+  & .pc .pc-row > div {
+    min-width: 0;
+  }
+
+  /* The composer owns the focus ring so it also encloses the send action. */
+  & .dd-chat .dd-scroll {
+    overscroll-behavior: contain;
+    padding-inline: 4px;
+  }
+  & .dd-chat .dd-input {
+    border-color: var(--panel-field);
+    border-radius: 12px;
+    box-shadow: 0 2px 5px #19323109;
+    background: white;
+  }
+  & .dd-chat .dd-input:focus-within {
+    border-color: var(--panel-action);
+    box-shadow: 0 0 0 3px #006c6026;
+  }
+  & .dd-chat .dd-input textarea {
+    background: transparent;
+    outline: none;
+    border: 0;
+    line-height: 1.45;
+  }
+  & .dd-chat .dd-input .dd-go {
+    min-width: 44px;
+    padding: 8px;
+  }
+  & .dd-msg {
+    color: var(--ink);
+    background: #f0f2ee;
+    line-height: 1.58;
+    max-width: min(88%, 62ch);
+  }
+  & .dd-msg.manager {
+    background: var(--panel-tint);
+  }
+  & .dd-chat .dd-msg button {
+    background: transparent;
+    min-height: 34px;
+  }
+  & .dd-chat .dd-short button {
+    color: var(--panel-hover);
+    min-height: 38px;
+  }
+  & .dd-welcome h3 {
+    font-weight: 650;
+  }
+  & .dd-welcome p {
+    text-wrap: pretty;
+  }
+  & .dv-voice {
+    --dv-ink: var(--ink);
+    --dv-mint: var(--panel-action);
+  }
+  & .dv-voice .dv-controls button {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  & .dv-voice .dv-controls button:is(.dv-mic, [aria-pressed='true']) {
+    border-color: #91b7ac;
+    background: var(--panel-tint);
+    color: var(--panel-hover);
+  }
+  & .dv-voice .dv-controls button.dv-mic[aria-pressed='true'] {
+    background: var(--panel-action);
+    border-color: var(--panel-action);
+    color: white;
+  }
+  & .dv-voice .dv-privacy {
+    color: var(--panel-copy);
+  }
+  & .dv-voice .dv-draft {
+    background: var(--panel-surface);
+  }
+}
+
+body[data-office='atlas'] dialog.studio-root {
+  & .ds-nav {
+    color: var(--ink);
+    background: var(--panel-surface);
+    border-color: var(--line);
+  }
+  & .ds-nav button[aria-pressed='true'] {
+    color: white;
+    background: var(--panel-action);
+  }
+  & .ds-nav button[aria-pressed='false']:hover {
+    background: #e8ece7;
+  }
+  & :is(.ds-badge, .ds-nav > span, .ds-phase) {
+    color: var(--panel-action);
+  }
+  & .ds-body small {
+    color: var(--panel-copy);
+  }
+  & .ds-body :is(.ds-row, .ds-tools, .ds-samples, .ds-record) button:not(.go) {
+    background: var(--panel-surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    min-height: 38px;
+  }
+  & .ds-body :is(.ds-person, .ds-record) {
+    border-color: var(--line);
+  }
+  & .ds-person[data-active='true'] {
+    border-color: #79a99d;
+    background: var(--panel-tint);
+  }
+  & .ds-person[data-active='true'] svg {
+    color: var(--panel-action);
+  }
+  & .ds-person button:last-child {
+    border-radius: 0 8px 8px 0;
+  }
+  & .ds-person button:first-child {
+    border-radius: 8px 0 0 8px;
+  }
+  & .ds-person canvas {
+    flex: none;
+  }
+  & .ds-config {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  & .ds-config label {
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    min-width: 0;
+  }
+  & .ds-body :is(.ds-row, .ds-record) {
+    flex-wrap: wrap;
+  }
+  & .ds-body :is(.ds-row, .ds-record) > * {
+    min-width: 0;
+  }
+  & .ds-body .ds-foot {
+    background: var(--paper);
+    box-shadow: none;
+  }
+  & .df-flow {
+    --df-ink: var(--ink);
+    --df-good: var(--panel-action);
+    --df-line: #96aba6;
+  }
+  & .df-flow .df-layout {
+    background-color: var(--panel-surface);
+    border-color: var(--line);
+    border-radius: 12px;
+  }
+  & .df-flow .df-output[data-ready='true'] {
+    background: var(--panel-tint);
+    border-color: #79a99d;
+  }
+}
+body[data-office='atlas'] dialog.daftar-export {
+  & .dg-actions {
+    flex-wrap: wrap;
+  }
+  & .dg-body p {
+    color: var(--panel-copy);
+  }
+  & .dg-body [role='alert'] {
+    color: #812c20;
+  }
+  & .dg-body label.dg-check {
+    font-weight: 500;
+  }
+}
+
+@media (max-width: 760px) {
+  body[data-office='atlas'] dialog.studio-root {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    & .ds-top {
+      padding-top: max(9px, env(safe-area-inset-top));
+    }
+    & .ds-body {
+      scroll-padding-bottom: 90px;
+    }
+    & .ds-nav {
+      flex-wrap: wrap;
+    }
+    & .ds-foot {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    & .ds-body :is(select, input:not([type='checkbox']), textarea) {
+      font-size: 16px;
+    }
+  }
+}
+
+@media (max-width: 730px) {
+  body[data-office='atlas'] dialog.dd-room {
+    border: 0;
+    border-radius: 0;
+    &
+      .dd-main
+      :is(input:not([type='checkbox'], [type='range']), select, textarea),
+    & .dd-menu > label select {
+      font-size: 16px;
+    }
+    & .dd-chat .dd-between select {
+      max-width: 49%;
+    }
+    & .dd-chat .dd-short {
+      gap: 5px;
+    }
+    & .dd-chat .dd-input {
+      padding: 5px 7px;
+    }
+    & .dd-chat .dd-input textarea {
+      height: 52px;
+    }
+    & .dd-main .dd-scroll {
+      padding: 6px 3px;
+    }
+    & .dd-menu .dd-tabs button:focus-visible {
+      outline-offset: -2px;
+    }
+    & .dd-menu .dd-tabs button[aria-pressed='true']:focus-visible {
+      outline-color: white;
+    }
+    & .dd-account .dd-choices button {
+      min-width: 0;
+    }
+  }
+}
+@media (max-width: 380px) {
+  body[data-office='atlas'] dialog.dd-room {
+    & .dd-main .dd-short button {
+      padding-inline: 6px;
+      font-size: 12px;
+    }
+    & .dd-main .dd-settings input,
+    & .dd-main .dd-settings select {
+      padding-inline: 5px;
+    }
+    & .dd-account .dd-choices button {
+      font-size: 12px;
+      padding-inline: 1px;
+    }
+    & .dd-main .dd-between > h2 {
+      min-width: 0;
+    }
+    & .dd-main .dd-credential {
+      padding: 11px;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body[data-office='atlas']
+    dialog:is(.dd-room, .studio-root, .daftar-export)[open] {
+    animation: atlas-panel-in 165ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    & :is(.dd-main, .ds-body) {
+      animation: atlas-section-in 130ms ease-out;
+    }
+    & :is(button, input, select, textarea) {
+      transition:
+        background-color 0.14s,
+        border-color 0.14s,
+        color 0.14s;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-office='atlas'] dialog:is(.dd-room, .studio-root, .daftar-export) {
+    & :is(button, input, textarea, select, .dd-input) {
+      transition: none;
+    }
+    & .df-turn svg {
+      animation: none;
+    }
+  }
+}
+@keyframes atlas-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes atlas-section-in {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}

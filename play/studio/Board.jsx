@@ -90,6 +90,28 @@ function Mark({ item, id, k }) {
     </g>
   );
 }
+// The Atlas floor already owns the contact sheet. Reuse its resolved asset
+// without importing any Atlas art into the standalone and Classic boards.
+function BoardPortrait({ index, name }) {
+  const tile = index === 5 ? 6 : index;
+  const sheet = document.getElementById('at-portraits')?.getAttribute('href');
+  const image = sheet
+    ? 'url(' + JSON.stringify(sheet) + ')'
+    : document.querySelector('.at-face')?.style.backgroundImage;
+  return (
+    <span
+      className="wb-portrait"
+      aria-hidden="true"
+      style={{
+        backgroundImage: image,
+        backgroundPosition: (tile % 4) * 100 / 3 + '% ' + (tile >= 4 ? '100%' : '0%'),
+      }}
+    >
+      {!image && name[0]}
+    </span>
+  );
+}
+
 export function Board({ employee, onClose, project }) {
   return createPortal(
     <Workspace
@@ -200,7 +222,7 @@ function Workspace({ employee, onClose, project }) {
   useEffect(() => {
     const modal = dialog.current;
     modal.showModal();
-    if (index !== -1)
+    if (portrait.current && index !== -1)
       drawPortrait(portrait.current.getContext('2d'), index === 5 ? 6 : index);
     function reload() {
       try {
@@ -411,13 +433,17 @@ function Workspace({ employee, onClose, project }) {
       }}
     >
       <div className="wb-top">
-        <canvas
-          ref={portrait}
-          width="48"
-          height="48"
-          aria-hidden
-          style={{ background: TRIM[index] + '50' }}
-        />
+        {document.body.dataset.office === 'atlas' ? (
+          <BoardPortrait index={index} name={name} />
+        ) : (
+          <canvas
+            ref={portrait}
+            width="48"
+            height="48"
+            aria-hidden
+            style={{ background: TRIM[index] + '50' }}
+          />
+        )}
         <div className="wb-title">
           <strong>{name}’s whiteboard</strong>
           <span>

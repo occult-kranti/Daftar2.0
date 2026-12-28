@@ -405,3 +405,78 @@ dialog.campus[open] {
     padding: 0 6px;
   }
 }
+
+/* Atlas has its own architectural site drawing. Classic keeps the sprite map. */
+body[data-office='atlas'] dialog.campus {
+  --cp-paper: #fffefa;
+  --cp-ink: #193231;
+  & .cp-top, & .cp-footer { border-width: 1px; border-color: #dfe4df; }
+  & .cp-brand strong, & .cp-detail strong, & .cp-sign b {
+    font-family: 'DM Sans Variable', system-ui, sans-serif;
+    letter-spacing: -.025em;
+  }
+  & .cp-brand svg {
+    color: #006c60;
+    border: 0;
+    box-shadow: none;
+    background: #e4f2ed;
+  }
+  & .cp-map { background: #dce6d2; }
+  & .cp-map > canvas { image-rendering: auto; }
+  & .cp-portrait {
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    left: 0;
+    padding: 3px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 3px 9px #19323144;
+  }
+  & .cp-portrait::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 5px);
+    bottom: -3px;
+    width: 10px;
+    height: 10px;
+    transform: rotate(45deg);
+    background: inherit;
+  }
+  & .cp-you { background: #006c60; }
+  & .cp-you::before {
+    content: 'You';
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--cp-ink);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  & .cp-sign {
+    border: 1px solid #a7bcb1;
+    box-shadow: 0 3px 14px #19323124;
+  }
+  & .cp-sign > span { border: 0; color: #005c52; background: #e4f2ed; }
+  & button.cp-current, & button.cp-visit {
+    color: white;
+    background: #006c60;
+    border: 1px solid #00564e;
+    box-shadow: 0 2px 7px #19323128;
+  }
+  & .cp-hint {
+    background: var(--cp-paper);
+    color: var(--cp-ink);
+    box-shadow: 0 2px 6px #19323122;
+  }
+  & .cp-hint svg { color: #006c60; }
+  & button:focus-visible, & .cp-select:focus-within { outline-color: #006c60; }
+  @media(max-height:520px) {
+    & .cp-detail .at-face { display: none; }
+    & .cp-portrait .at-face { width: 24px !important; height: 24px !important; }
+  }
+}
