@@ -1,0 +1,11 @@
+# Phase 8 · Optional checkpoint repair in a Git worktree
+
+Set `DAFTAR_GIT_REPAIR=1` on the local Play server to opt into a second, code-level check for approved restart jobs. The caller decides whether to invoke the synchronous `gitRepair()` helper. It accepts no inputs. The normal checkpoint fixture and manager approval still apply. Leave the flag unset for the ordinary JSON-only repair.
+
+The helper creates a private temporary directory with its own fresh Git repository. It commits three fixed sample files, adds a detached worktree, runs the bundled checks there, writes one fixed change to `restart.mjs`, then reruns the checks. The two checkpoint tests must change from failing to passing. Three regression checks must continue passing. The original sample must stay unchanged. The helper verifies the only modified path, exact patch hunk and whitespace before returning a unified diff in `patch` and line-by-line observations in `tests`. The artifact allows a reviewer to inspect the proposed change. No patch is applied to a user's project.
+
+Use Node 24 and Git 2.28+ on Linux. The worker looks for Git on a fixed system path. It clears inherited Git and Node settings, disables hooks and template files, launches executables without a shell, and caps subprocess output at 16 KiB per stream. Each subprocess has a 1.5 s timeout within a 5 s subprocess budget. The bundled Node checks run with read access to the detached worktree under the Node permission model. No downloads or hosted calls occur. The temporary directory is removed in a finally block on normal completion or thrown errors. An OS-level crash or forced termination can leave temporary data behind.
+
+This mode runs only trusted fixtures. It blocks the server event loop while running and provides no isolation for untrusted source code. Do not route model output, uploaded repositories, arbitrary paths or prompts into these commands.
+
+Run `node --test play/backend/git-repair.test.mjs` from the project root. Six checks cover the actual detached worktree, cleanup, simulated missing executable, timeout and access errors, a changed check file and a rejected diff. The timeout and failure cases inject errors at the subprocess boundary.

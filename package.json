@@ -1,0 +1,31 @@
+{
+  "name": "donna-daftar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm run build && node play/server.mjs",
+    "build": "node play/build.mjs && node play/package.mjs",
+    "pages": "node play/v2/portable.mjs",
+    "test": "node --test play/art/*.test.js play/backend/*.test.mjs play/static/*.test.mjs play/sync/*.test.mjs play/layout.test.js play/v2/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/noto-sans-jp": "^6.0.0",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@tanstack/react-virtual": "^3.15.4",
+    "bitecs": "^0.4.0",
+    "lucide-react": "^1.96.0",
+    "pixi.js": "^8.24.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.4",
+    "yjs": "^13.6.33",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}
