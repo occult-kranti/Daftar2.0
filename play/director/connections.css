@@ -1,0 +1,207 @@
+.pc {
+  --pc-ink: #153f3b;
+  --pc-green: #145c54;
+  --pc-edge: #d9d7c9;
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--pc-ink);
+  font:
+    500 15px/1.45 "DM Sans Variable",
+    sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.pc,
+.pc .pc-box,
+.pc .pc-list,
+.pc .pc-row > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.pc * {
+  box-sizing: border-box;
+}
+.pc .pc-title,
+.pc .pc-row,
+.pc .pc-badges,
+.pc h4,
+.pc label.pc-check {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pc .pc-title {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+.pc .pc-title > svg {
+  width: 42px;
+  height: 42px;
+  background: #dfeddf;
+  padding: 10px;
+  border-radius: 12px;
+}
+.pc svg {
+  height: 17px;
+  width: 17px;
+  flex: none;
+}
+.pc h3,
+.pc h4,
+.pc p,
+.pc small {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.pc h3 {
+  font:
+    700 22px/1.18 "Space Grotesk Variable",
+    sans-serif;
+  letter-spacing: -0.6px;
+}
+.pc h4 {
+  font:
+    700 17px/1.3 "Space Grotesk Variable",
+    sans-serif;
+}
+.pc p,
+.pc small {
+  font:
+    500 14px/1.5 "DM Sans Variable",
+    sans-serif;
+  color: #485f5b;
+}
+.pc p[role] {
+  background: #dceee4;
+  padding: 10px 12px;
+  color: #154d41;
+  border-radius: 9px;
+}
+.pc p[role="alert"] {
+  background: #ffe2d4;
+  color: #802f1b;
+}
+.pc .pc-badges span {
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: #eeeade;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pc .pc-badges span[data-on="true"] {
+  background: #dceee4;
+}
+.pc .pc-box {
+  padding: 16px;
+  border: 1px solid var(--pc-edge);
+  background: #f7f3e8;
+  border-radius: 16px;
+}
+.pc .pc-list {
+  gap: 0;
+}
+.pc .pc-list .pc-row {
+  padding-block: 10px;
+  border-top: 1px solid var(--pc-edge);
+}
+.pc .pc-row > div {
+  gap: 2px;
+  flex: 1 1 170px;
+}
+.pc .pc-row small {
+  font-size: 13px;
+}
+.pc label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.pc .pc-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pc .pc-box :is(select, input:not([type="checkbox"])) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #acbcb5;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: white;
+  color: #143c36;
+  font:
+    500 16px/1.3 "DM Sans Variable",
+    sans-serif;
+  text-overflow: ellipsis;
+}
+.pc .pc-box label.pc-check {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+.pc .pc-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--pc-green);
+  flex: none;
+}
+.pc .pc-box button,
+.pc .pc-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid var(--pc-edge);
+  background: #fffef9;
+  color: var(--pc-ink);
+  padding: 8px 11px;
+  font:
+    700 14px/1.25 "DM Sans Variable",
+    sans-serif;
+}
+.pc .pc-box button.pc-go {
+  background: var(--pc-green);
+  color: white;
+  border-color: var(--pc-green);
+}
+.pc button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pc :is(button, select, input):focus-visible {
+  outline: 3px solid #cf8023;
+  outline-offset: 2px;
+}
+@container (max-width:460px) {
+  .pc .pc-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pc .pc-row > div {
+    flex-basis: 100%;
+  }
+  .pc .pc-box {
+    padding: 12px;
+  }
+}
+@media (max-width: 470px) {
+  .dd-room .dd-account .dd-choices button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+.dd-room .pc-template {background:var(--dd-paper);border:1px solid var(--dd-edge);padding:12px;border-radius:9px}
+.pc-template summary{cursor:pointer;color:var(--dd-green);font-weight:700}
+.pc .pc-template .pc-row,.pc .pc-template p{margin-block:12px}
+.dd-room .pc-template .pc-row button {font-size:12px;white-space:normal;overflow-wrap:anywhere;max-width:100%}

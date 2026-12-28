@@ -5,7 +5,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { create } from 'zustand';
 import { ids, names, depts } from './staff.js';
-import { drawPortrait, TRIM } from './art/index.js';
+import { Face } from './Face.jsx';
+export { Face };
+import { changeTheme } from './themes.js';
+import { DraftingCompass } from 'lucide-react';
 import {
   Map as CampusMap,
   Network,
@@ -43,27 +46,7 @@ export const useOffice = create(() => ({
 }));
 export const set = useOffice.setState;
 let api;
-export function Face({ i, size = 44 }) {
-  const ref = useRef();
-  useEffect(() => {
-    const c = ref.current.getContext('2d');
-    c.clearRect(0, 0, 48, 48);
-    drawPortrait(c, i);
-  }, [i]);
-  return (
-    <canvas
-      aria-hidden
-      ref={ref}
-      width="48"
-      height="48"
-      style={{
-        width: size,
-        height: size,
-        background: (TRIM[ids.indexOf(i)] || '#d8aa5a') + '46',
-      }}
-    />
-  );
-}
+
 function Roster() {
   const { jobs, studioRun } = useOffice();
   return (
@@ -242,6 +225,7 @@ function App() {
                   : tab}
             </button>
           ))}
+          <button aria-label="Switch to Engineer Atlas" title="Switch to Engineer Atlas" onClick={() => changeTheme('atlas', ['Running','Preparing'].includes(studioRun?.status))}><DraftingCompass />Atlas</button>
         </nav>
         <div className="identity">
           <small>{status}</small>

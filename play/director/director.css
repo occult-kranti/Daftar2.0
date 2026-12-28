@@ -253,3 +253,13 @@ dialog.dd-room[open]{display:flex;flex-direction:column}
 }
 
 .dd-guest{display:block;text-align:center;font-size:14px;color:#005c53;font-weight:700;padding:10px 2px;text-underline-offset:3px;background:#fff5da}
+
+.dd-room .dd-pick {max-height:210px;overflow:auto;border-block:1px solid var(--dd-edge)}
+.dd-main .dd-import label,.dd-main .dd-branch label {overflow-wrap:anywhere}
+.dd-branch {border-block:1px solid var(--dd-edge);padding:8px 0}
+.dd-ref {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;overflow-wrap:anywhere}
+.dd-ref a {color:var(--dd-green)}
+.dd-ref button {flex-shrink:0}
+.dd-room .dd-actions button[aria-pressed=true] {background:var(--dd-wash);border-color:var(--dd-green)}
+.dd-room .dd-chat .dd-short {flex-wrap:wrap}
+@media(max-height:680px){.dd-room .dd-chat .dd-scroll{min-height:100px}}

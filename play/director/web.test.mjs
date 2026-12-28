@@ -44,6 +44,11 @@ test('public lobby never exposes the manager, payment or callback routes to a gu
   for (const p of [
     '/api/director/home',
     '/api/director/backup',
+    '/api/director/pins',
+    '/api/director/commits',
+    '/api/director/envList',
+    '/api/director/envSave',
+    '/api/director/envPush',
     '/my-studio',
     '/api/studio/turn',
   ])

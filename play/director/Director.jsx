@@ -1,3 +1,6 @@
+import {directorRequest} from './client.js'
+import {HistoryImport} from './HistoryImport.jsx'
+import {Branch} from './Branch.jsx'
 import {usageSummary} from './meter.mjs'
 import React,{useRef,useState,useEffect} from 'react'
 import {createPortal} from 'react-dom'
@@ -30,7 +33,10 @@ export function Director({Face,headers,request,close,update,localPanel}){
  const [home,setHome]=useState(null),[pid,select]=useState(rememberedOffice),[tab,show]=useState('Chat'),[error,warn]=useState(''),[busy,wait]=useState(false)
  const [board,openBoard]=useState(null),[walk,campus]=useState(false),[messages,log]=useState([]),[text,write]=useState(''),[reply,answer]=useState(''),[model,choose]=useState('office'),[listen,allow]=useState(false)
  const [form,edit]=useState(''),[preset,seed]=useState({}),[jobId,view]=useState(null),[job,detail]=useState(null)
- const [brief,draft]=useState(''),[provider,assign]=useState('report'),[team,pickTeam]=useState(['daisy','arthur']),[phases,phase]=useState(12),[rounds,round]=useState(5),[format,ext]=useState('md'),[notes,useNotes]=useState(true),[goals,plan]=useState([]),[target,repo]=useState(null),[publish,grant]=useState(false),[paid,consent]=useState(false)
+ const [branch,changeBranch]=useState(''),[preview,showPreview]=useState(null),[shareGit,setShareGit]=useState(false)
+ const [chatNotes,includeChatNotes]=useState(false),[meter,setMeter]=useState('')
+ function resetSharing(){changeBranch('');showPreview(null);setShareGit(false);includeChatNotes(false);useNotes(false);setMeter('')}
+ const [brief,draft]=useState(''),[provider,assign]=useState('report'),[team,pickTeam]=useState(['daisy','arthur']),[phases,phase]=useState(1),[rounds,round]=useState(1),[format,ext]=useState('md'),[notes,useNotes]=useState(false),[goals,plan]=useState([]),[target,repo]=useState(null),[publish,grant]=useState(false),[paid,consent]=useState(false)
  const catalog=home?.catalog||[],projects=home?.jobs||[],config=home?.config||{providers:[]},current=catalog.find(p=>p.projectId===pid)||catalog[0]
  const tabs=config.account?[...sections,['Account',UserRound]]:sections
  const companies=Object.values(catalog.reduce((group,c)=>{group[c.id]??={id:c.id,name:c.name,ceo:c.ceo,projects:0};group[c.id].projects++;return group},{}))
@@ -38,19 +44,14 @@ export function Director({Face,headers,request,close,update,localPanel}){
  const mix=providers.includes('openai')&&providers.includes('anthropic'),report=provider==='report',turns=report?1:phases*rounds*(team.length+1)
  const isPaid=!report&&provider!=='local'
  const opened=!!request&&!walk&&!board
- async function api(op,params={}){
-  const r=await fetch('./api/director/'+op,{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify(params),cache:'no-store',redirect:'error'})
-  const data=await r.json().catch(()=>({}))
-  if(!r.ok)throw Error(data.error||'Donna is unavailable. Check your connection.')
-  return data
- }
+ const api=(op,params)=>directorRequest(headers,op,params)
  async function act(fn){
    if(lock.current)return false
    lock.current=true;wait(true);warn('')
    try{await fn();return true}catch(e){warn(e.message);return false}finally{lock.current=false;wait(false)}
  }
  function switchTo(id){
-   seq.current++;select(id);try{localStorage.setItem(activeKey,id)}catch{};detail(null);view(null);warn('');log([]);answer('');write('');edit('');draft('');plan([]);consent(false);grant(false);repo(null);allow(false)
+   resetSharing();seq.current++;select(id);try{localStorage.setItem(activeKey,id)}catch{};detail(null);view(null);warn('');log([]);answer('');write('');edit('');draft('');plan([]);consent(false);grant(false);repo(null);allow(false)
  }
  async function refresh(){
   const n=++seq.current,h=await api('home')
@@ -61,14 +62,16 @@ export function Director({Face,headers,request,close,update,localPanel}){
   const jobs=h.jobs.filter(onDuty)
   const scoped=h.jobs.filter(j=>j.project===current?.projectId)
   const active=scoped.filter(onDuty)
-  update({projectId:current?.projectId,catalog:h.catalog,label:current?.name,title:current?.title,ceo:current?.ceo,active:active.length,done:scoped.filter(j=>j.state==='done').length,lead:scoped.find(j=>['blocked','review'].includes(j.state))||active[0]})
+  update({runs:scoped,account:!!h.config.account,git:h.config.git,providers:h.config.providers,projectId:current?.projectId,catalog:h.catalog,label:current?.name,title:current?.title,ceo:current?.ceo,active:active.length,done:scoped.filter(j=>j.state==='done').length,lead:scoped.find(j=>['blocked','review'].includes(j.state))||active[0]})
   return h
  }
  useEffect(()=>{let alive=true
   const sync=()=>{if(alive)refresh().catch(e=>warn(e.message))}
   sync()
-  const id=setInterval(sync,active.length?5500:30000)
-  return()=>{alive=false;clearInterval(id)}
+  const visible=()=>{if(!document.hidden)sync()}
+  const id=setInterval(visible,active.length?5500:30000)
+  document.addEventListener('visibilitychange',visible)
+  return()=>{alive=false;clearInterval(id);document.removeEventListener('visibilitychange',visible)}
  },[pid,!!request,active.length>0])
  useEffect(()=>{
    allow(false);consent(false)
@@ -76,9 +79,12 @@ export function Director({Face,headers,request,close,update,localPanel}){
    assign(k=>providers.includes(k)||k==='mixed'&&mix?k:mix?'mixed':providers[0]||'report')
  },[providers.join()])
  useEffect(()=>{
-  if(!request){modal.current?.close();allow(false);consent(false);grant(false);campus(false);openBoard(null);return}
+  if(!request){resetSharing();repo(null);modal.current?.close();allow(false);consent(false);grant(false);campus(false);openBoard(null);return}
   if(request.switchProject){switchTo(request.switchProject);close();return}
   nav(request.tab||'Chat')
+  if(request.agent&&request.agent!=='donna')pickTeam([request.agent,request.agent==='arthur'?'daisy':'arthur'])
+  if(request.prefill)openAssign(request.prefill)
+  if(request.gitBranch)changeBranch(request.gitBranch)
   if(request.jobId)view(request.jobId)
   modal.current?.showModal()
   if(request.campus)campus(true)
@@ -99,11 +105,12 @@ export function Director({Face,headers,request,close,update,localPanel}){
    if(tab==='Runs'&&jobId)api('job',{...args,id:jobId}).then(r=>{if(!cancelled)detail(r)}).catch(e=>warn(e.message))
    return()=>{cancelled=true}
  },[opened,pid,tab,jobId,projects.find(j=>j.id===jobId)?.updated])
+ useEffect(()=>{if(error)modal.current?.querySelector('[role=alert]')?.scrollIntoView({block:'nearest'})},[error])
  useEffect(()=>{chatEnd.current?.scrollIntoView({block:'nearest'})},[messages,busy,reply])
  useEffect(()=>{
   if(opened&&current&&tab==='Chat'&&matchMedia('(pointer:fine)').matches)modal.current?.querySelector('.dd-input textarea')?.focus()
  },[opened,current?.projectId,tab])
- useEffect(()=>{consent(false);grant(false)},[brief,provider,team,phases,rounds,goals,format,notes,pid])
+ useEffect(()=>{consent(false);grant(false)},[brief,provider,team,phases,rounds,goals,format,notes,pid,preview,shareGit,branch])
  // While a manager is present, a long-lived request also services the durable queue.
  useEffect(()=>{
   if(!__PORTABLE__||advancing.current||!home)return
@@ -153,16 +160,16 @@ export function Director({Face,headers,request,close,update,localPanel}){
       warn('')
       const result=await generate({system:'You are Donna, head of operations. Give short practical advice. Never claim to have taken an action.',user:current.name+' · '+current.title+'\n'+messages.slice(-3).map(m=>m.text).join('\n').slice(-1000)+'\n'+q,signal:AbortSignal.timeout(120000)})
       value=await api('chat',{projectId:pid,provider:'device',text:q,deviceReply:result})
-    }else value=await api('chat',{projectId:pid,provider:mode,text:q,consent:listen})
-    write('');answer(value.reply);log((await api('messages',{projectId:pid})).messages)
+    }else value=await api('chat',{projectId:pid,provider:mode,text:q,consent:listen,notes:chatNotes})
+    setMeter(value.usage?usageSummary([{provider:mode,usage:value.usage}]):'');write('');answer(value.reply);log((await api('messages',{projectId:pid})).messages)
   })
   if(!ok)throw Error('Message failed')
   return true
  }
  async function launch(){
    await act(async()=>{
-    const result=await api('queue',{id:crypto.randomUUID(),projectId:pid,brief,provider,agents:team,phases,rounds,format,goals,notes,consent:paid,publish:!!target,approveGit:publish,target})
-    grant(false);repo(null);consent(false)
+    const result=await api('queue',{id:crypto.randomUUID(),projectId:pid,brief,provider,agents:team,phases,rounds,format,goals,notes,consent:paid,publish:!!target,approveGit:publish,target,...(!report&&shareGit&&preview?{gitContext:true,branch:preview.branch,previewHead:preview.commits[0].sha,previewRepo:preview.repo}:{})})
+    grant(false);repo(null);consent(false);resetSharing()
     await refresh()
     openRun({project:pid,id:result.id})
    })
@@ -194,20 +201,22 @@ export function Director({Face,headers,request,close,update,localPanel}){
     {error&&<p role="alert">{error}</p>}
     {!current?<p>{error?<button onClick={()=>act(refresh)}>Reconnect</button>:'Opening your office…'}</p>:<>
     {tab==='Account'&&config.account&&opened&&<Account account={config.account} used={config.used} current={current} api={api} act={act} busy={busy}
-      refresh={refresh} onChange={()=>{repo(null);allow(false);grant(false);consent(false)}}
+      refresh={refresh} onChange={()=>{resetSharing();repo(null);allow(false);grant(false);consent(false)}}
       onRestore={id=>navigate(id,'Boards')} onFree={()=>{choose('device');allow(false);nav('Chat')}}/>}
+    {tab==='Import'&&opened&&<><button disabled={busy} onClick={()=>nav('Boards')}><ArrowLeft/>Boards</button><HistoryImport api={api} projectId={current.projectId} open={openBoard} act={act} busy={busy}/></>}
     {tab==='Chat'&&<>
       <div className="dd-between"><h2>Talk to Donna</h2><select aria-label="Chat provider" disabled={busy} value={model} onChange={e=>{choose(e.target.value);allow(false)}}>{['office',...providers,'device'].map(k=><option key={k} value={k}>{labels[k]}</option>)}</select></div>
-      {['anthropic','openai'].includes(model)&&<label className="dd-check"><input type="checkbox" checked={listen} onChange={e=>allow(e.target.checked)}/>Allow paid chat with {labels[model]} for text and voice, including project status and recent messages.</label>}
+      {['anthropic','openai'].includes(model)&&<label className="dd-check"><input type="checkbox" checked={listen} onChange={e=>allow(e.target.checked)}/>Allow paid chat with {labels[model]} for text and voice, including recent project results and messages.</label>}
+      {providers.includes(model)&&<label className="dd-check"><input type="checkbox" disabled={busy} checked={chatNotes} onChange={e=>{includeChatNotes(e.target.checked);allow(false)}}/>Include recent notes from Donna’s board</label>}
       <div className="dd-scroll">
        {!messages.length&&<div className="dd-welcome"><Face i={6} size={62}/><h3>{current.title}</h3><p>Ask for a project update, create a company or give the team a brief. You’ll review the assignment before it starts.</p></div>}
        {messages.map(m=><div key={m.id} className={'dd-msg '+m.role}><strong>{m.role==='donna'?'Donna':m.role==='device'?'Donna · Qwen':'You'}</strong>{m.text}{m.role==='manager'&&<button onClick={()=>openAssign(m.text)}>Use as brief <ChevronRight/></button>}</div>)}
        {busy&&<p role="status">{label}</p>}<div ref={chatEnd}/>
       </div>
-      <div className="dd-short"><button disabled={busy} onClick={()=>send('Project status').catch(()=>{})}>Project status</button><button disabled={busy} onClick={()=>companyForm('project')}><Plus/>Project</button><button disabled={busy} onClick={()=>openAssign(text)}>Assign task <ChevronRight/></button></div>
+      <div className="dd-short"><button disabled={busy} onClick={()=>send('Project status').catch(()=>{})}>Project status</button><button disabled={busy} onClick={()=>nav('Import')}>Import chats</button><button disabled={busy} onClick={()=>openAssign(text)}>Assign task <ChevronRight/></button></div>
       <form className="dd-input" onSubmit={e=>{e.preventDefault();send(text).catch(()=>{})}}><textarea autoComplete="off" aria-label="Message Donna" maxLength={3000} placeholder="Ask Donna or give a command…" value={text} onChange={e=>write(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();send(text).catch(()=>{})}}}/><button className="dd-go" aria-label="Send message" disabled={busy||!text.trim()}><Send/></button></form>
       <Voice key={model} onTranscript={send} reply={reply} enabled={opened&&(!['openai','anthropic'].includes(model)||listen)} busy={busy}/>
-      <div className="dd-hint">{model==='device'?'First use downloads 491 MB. Chat history saves to your project.':model==='office'?'Commands and reports work without a paid model. Choose Qwen for free AI chat.':'Messages are saved to this project.'}</div>
+      <div className="dd-hint">{meter?meter+' · ':''}{model==='device'?'First use downloads 491 MB. Chat history saves to your project.':model==='office'?'Commands and reports work without a paid model. Choose Qwen for free AI chat.':'Messages are saved to this project.'}</div>
     </>}
     {tab==='Projects'&&<>
      <div className="dd-between"><h2>Companies & projects</h2><button className="dd-go" onClick={()=>companyForm('company')}><Plus/> Company</button></div>
@@ -222,7 +231,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
       {catalog.filter(p=>p.id===c.id).map(p=><button className="dd-record" onClick={()=>navigate(p.projectId)} key={p.projectId}>{p.projectId===pid&&<Check/>}<span>{p.title}</span>{projects.filter(j=>j.project===p.projectId&&onDuty(j)).length} active <ChevronRight/></button>)}
      </div>)}</>}
     </>}
-    {tab==='Boards'&&<><h2>Project whiteboards</h2><p>Open a teammate’s board for {current.title}. Each completed run adds the latest handoff to each participant’s board.</p>
+    {tab==='Boards'&&<><div className="dd-between"><h2>Project whiteboards</h2><button onClick={()=>nav('Import')}>Import chats</button></div><p>Open a teammate’s board for {current.title}. Each completed run adds the latest handoff to each participant’s board.</p>
      <div className="dd-grid">{personnel.map(person=><button key={person.id} onClick={()=>openBoard(person.id)}><Face i={person.i} size={48}/><span>{person.name}<small>{person.role}</small></span><PanelsTopLeft/></button>)}</div></>}
     {tab==='Assign'&&<>
       <div className="dd-between"><h2>Assign to Donna</h2><span className="dd-pill">{turns} turn{turns!==1?'s':''}</span></div>
@@ -233,11 +242,13 @@ export function Director({Face,headers,request,close,update,localPanel}){
       {(!providers.length||brief)&&<div className="dd-notice"><strong>On this device</strong><p>Qwen can write a custom file while this tab stays open. Your device panel uses separate boards. This brief is not included in the status report.</p><label>Device brief<textarea rows="3" value={brief} maxLength={4000} onChange={e=>draft(e.target.value)} placeholder="What should the panel deliver?"/></label></div>}</>:<>
        <label>Brief<textarea aria-label="Brief" rows="4" value={brief} maxLength={4000} onChange={e=>draft(e.target.value)} placeholder="Describe the file Donna should deliver"/></label>
        <div className="dd-grid">{personnel.slice(0,5).map(p=><button key={p.id} aria-pressed={team.includes(p.id)} onClick={()=>pickTeam(team.includes(p.id)?team.filter(k=>k!==p.id):[...team,p.id])}><Face i={p.i} size={36}/><span>{p.name}<small>{p.role}</small></span>{team.includes(p.id)?<Check/>:<Plus/>}</button>)}</div>
+       <div className="dd-actions">{[[1,1,'Quick'],[3,5,'Design'],[12,5,'Full']].map(([p,r,label])=><button key={p} aria-pressed={phases===p&&rounds===r} onClick={()=>{phase(p);round(r)}}>{label} · {p} × {r}</button>)}</div>
        <div className="dd-settings"><label>Phases<select aria-label="Phases" value={phases} onChange={e=>phase(+e.target.value)}>{pick(12)}</select></label><label>Rounds<select aria-label="Rounds" value={rounds} onChange={e=>round(+e.target.value)}>{pick(5)}</select></label><label>Text format<input maxLength={12} value={format} onChange={e=>ext(e.target.value)}/></label></div>
        <details><summary>Phase goals</summary>{Array.from({length:phases},(_,i)=><label key={i}>Phase {i+1}<input value={goals[i]||''} maxLength={240} onChange={e=>{const g=[...goals];g[i]=e.target.value;plan(g)}}/></label>)}</details>
-       <label className="dd-check"><input type="checkbox" checked={notes} onChange={e=>useNotes(e.target.checked)}/>Use current project board notes in prompts</label>
-       {isPaid&&<label className="dd-check"><input type="checkbox" checked={paid} onChange={e=>consent(e.target.checked)}/>Approve {turns} paid calls to {labels[provider]} with the brief, selected notes and handoffs. Up to 512 output tokens per call. Remaining today: {Math.max(0,config.limit-config.used)}.</label>}
+       <label className="dd-check"><input type="checkbox" checked={notes} onChange={e=>useNotes(e.target.checked)}/>Include recent board notes from Donna and selected teammates</label>
+       {isPaid&&<label className="dd-check"><input type="checkbox" checked={paid} onChange={e=>consent(e.target.checked)}/>Approve {turns} paid calls to {labels[provider]} with the brief, recent project results, handoffs{notes?', board notes':''}{shareGit?' and Git references':''}. Up to 512 output tokens per call. Remaining today: {Math.max(0,config.limit-config.used)}.</label>}
       </>}
+       {config.git&&<Branch api={api} projectId={pid} act={act} busy={busy} branch={branch} change={changeBranch} preview={preview} show={showPreview} report={report} accept={shareGit} setAccept={setShareGit} open={openBoard}/>}
       {config.git?<><button onClick={()=>act(async()=>{repo(target?null:await api('repo',{projectId:pid}));grant(false)})}><GitBranch/>{target?'Remove Git export':'Review Git destination'}</button>
       {target&&<label className="dd-check"><input type="checkbox" checked={publish} onChange={e=>grant(e.target.checked)}/>Publish the final file automatically to a new branch of {target.repo} ({target.private?'private':'PUBLIC'}) at {target.sha.slice(0,8)}. May trigger workflows.</label>}</>:<p className="dd-hint">{config.account?'Connect a private GitHub repository in Account to publish a branch.':'Automatic Git branches need a server-side repository token and destination.'}</p>}
       <p className="dd-hint">{__PORTABLE__?'Background work is saved to your project. The next queue check resumes pending turns.':'The local server must stay running.'} Each turn has a two-minute deadline. Work above today’s allowance resumes after midnight UTC.</p>
@@ -250,6 +261,7 @@ export function Director({Face,headers,request,close,update,localPanel}){
       <div className="dd-between"><strong>{job.state} · {job.cursor}/{job.total} turns</strong><span>{phaseOf(job)}</span></div>
       <progress max={job.total} value={job.cursor}/>
       {usageSummary(job.handoffs)&&<p className="dd-hint">{usageSummary(job.handoffs)} · Saved turns only</p>}
+      {job.spec.gitSnapshot&&<details><summary>Git references · {job.spec.gitSnapshot.branch}</summary>{job.spec.gitSnapshot.commits.map(c=><p key={c.sha}><code>{c.sha.slice(0,8)}</code> {c.message}</p>)}</details>}
       {job.issue&&<p role="alert">{job.issue}</p>}
       {['blocked','review'].includes(job.state)&&<button onClick={()=>control('resume')} disabled={busy}><RotateCcw/>{job.state==='review'?'Approve delivery':'Resume'}</button>}
       {['blocked','review','running','queued','waiting'].includes(job.state)&&<button disabled={busy} onClick={()=>control('cancel')}>Cancel remaining work</button>}

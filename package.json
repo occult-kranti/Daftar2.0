@@ -6,7 +6,7 @@
     "start": "npm run build && node play/server.mjs",
     "build": "node play/build.mjs && node play/package.mjs",
     "pages": "node play/v2/portable.mjs",
-    "test": "node --test play/art/*.test.js play/backend/*.test.mjs play/static/*.test.mjs play/sync/*.test.mjs play/layout.test.js play/v2/*.test.mjs play/studio/*.test.* play/director/*.test.mjs"
+    "test": "node --test play/art/*.test.js play/backend/*.test.mjs play/static/*.test.mjs play/sync/*.test.mjs play/layout.test.js play/atlas/*.test.js play/v2/*.test.mjs play/studio/*.test.* play/director/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",

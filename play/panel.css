@@ -757,3 +757,15 @@ aside[data-layout='B'] .order:not(.draft-order) > .primary {
   border-top: 1px solid var(--line);
   padding-top: 8px;
 }
+@media (max-width: 1070px) and (min-width: 731px) {
+  header .identity small { display:none }
+  #ui header nav { margin-left: 0; gap:2px }
+  #ui header nav button { padding: 0 6px;gap:5px }
+}
+@media (max-width: 850px) and (min-width: 731px) {
+  #ui header nav button { font-size:0; gap:0; width:45px }
+}
+@media (max-width: 375px) {
+  #ui header { padding:0 8px }
+  #ui header nav button {width:35px}
+}

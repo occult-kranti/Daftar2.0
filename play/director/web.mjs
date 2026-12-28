@@ -1,3 +1,4 @@
+import { envRoute } from './env.mjs';
 import { pulse } from './pulse.mjs';
 import { route } from '../studio/site-worker.mjs';
 import { welcome } from './welcome.mjs';
@@ -10,6 +11,8 @@ const PRIVACY = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <h2>Guest play on this device</h2><p>Guest work and the device panel use browser storage. People who share your browser profile can see local history. Clear site data on a shared device. Qwen downloads model files and runs in your browser. Keep the tab open for device work.</p>
 <h2>Your signed-in office</h2><p>ChatGPT provides your account identifier and email. Daftar uses the identifier to scope your companies, projects, messages, boards, tasks and usage in Cloudflare D1. Email identifies the site owner. Device records stay separate. Use Account to sign out and to remove provider credentials. Signing out does not delete stored work.</p>
 <h2>Paid calls, voice and Git</h2><p>ChatGPT sign-in does not include API credits. Your configured providers bill you directly. Daftar encrypts saved provider credentials before storage and decrypts them on the server for use. Approved calls can send your brief, context, notes, prior handoffs or messages to OpenAI or Anthropic. Voice processing may use your browser vendor's speech service. Approved Git delivery sends the final text file to the private repository you review. Never place passwords or API credentials in your prompts.</p>
+<h2>Chat imports and project connections</h2><p>Login identifies you. It cannot read ChatGPT or Claude history. Files are parsed in your browser. Only selected excerpts are saved as notes on Donna’s board. Review them before including them in a brief, snapshot or Git delivery.</p>
+<p>Temporary connection values stay in panel memory until you test or save them. Tests send the relevant credentials through Daftar to the named provider. Saved project values are encrypted separately from boards and are never prompt context. A confirmed transfer copies selected values to your chosen Cloudflare Worker. Removing them here does not revoke them there. Rotate credentials at the provider.</p>
 <h2>Snapshots and retention</h2><p>Account can save an encrypted copy of a project's boards and completed deliverables to Supabase. Each new backup replaces the previous one for that project. You can delete it in Account. The office server holds the encryption keys. Snapshots exclude chat, credentials and pending tasks. Erasing a board leaves prior handoffs and saved copies intact. Online work persists until removed. Avoid sensitive or regulated content.</p>
 <a href="/">Return to the office</a></body></html>`;
 const baseHeaders = {
@@ -51,6 +54,8 @@ export async function web(req, bindings, assets, ctx, remote = fetch) {
       pathname !== '/api/director/tick'
     )
       return fail(403);
+    if (pathname.startsWith('/api/director/env'))
+      return envRoute(req, env, remote);
     return route(req, env, assets, remote, ctx);
   }
   if (!['GET', 'HEAD'].includes(req.method)) return fail(405);
@@ -70,7 +75,11 @@ export async function web(req, bindings, assets, ctx, remote = fetch) {
     });
   }
   if (['/', '/guest', '/index.html'].includes(pathname)) {
-    if (!identity && pathname !== '/guest') return html(welcome(), req);
+    if (!identity && pathname !== '/guest')
+      return html(
+        welcome(new URL(req.url).searchParams.get('theme') === 'atlas'),
+        req,
+      );
     const shell = await route(
       new Request(new URL('/index.html', req.url)),
       env,

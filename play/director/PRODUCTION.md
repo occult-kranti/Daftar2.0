@@ -38,3 +38,9 @@ Publish the worker and migrations from dist/web under the dedicated Site manifes
 For a new Supabase project, install the snapshots schema, deploy the edge function with its digest marker replaced by the SHA-256 hex digest of the backup access capability, and enable the scheduled job only after creating its dedicated Vault entry. The edge function checks its own capability. No service-role token is needed in browser code or Site configuration. A live restore check should use disposable sample records and confirm deletion afterward.
 
 Check /api/status, /api/session, the sign-in redirect and the director_pulse timestamp. A guest must receive HTTP 403 for account, job and scheduling actions. If the pulse stops, inspect the scheduler status and HTTP response code without logging headers, request bodies, access keys or private task content.
+
+## Engineer Atlas release
+
+Run the complete ordered migration journal including 0003_connections. The new tables hold project-bound encrypted connections and short-lived single-use Worker transfer approvals. These routes require the public office, server-supplied identity and matching request origin. No additional global provider keys are required for this migration. Preserve DAFTAR_VAULT_KEY across releases. Changing it without re-encrypting old data can make saved credentials unreadable.
+
+See the [Atlas guide](../atlas/README.md) for gesture controls, temporary and persistent project variables, export limits, chat privacy and release tests.

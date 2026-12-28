@@ -81,7 +81,7 @@ async function reference(api, name, optional = false) {
   );
   return result.object.sha;
 }
-async function metadata({ api, repo }) {
+async function metadata({ api, repo }, readOnly = false) {
   const info = await api('');
   const base = info.default_branch;
   check(
@@ -92,7 +92,7 @@ async function metadata({ api, repo }) {
       info.full_name.toLowerCase() === repo.toLowerCase() &&
       !info.disabled &&
       !info.archived &&
-      info.permissions?.push !== false &&
+      (readOnly || info.permissions?.push !== false) &&
       typeof base === 'string' &&
       base.length <= 240 &&
       base
@@ -324,4 +324,67 @@ export async function publishRun(
       );
     return receipt(winner);
   }
+}
+
+// A read-only snapshot never follows API-supplied links. Resolve the exact
+// branch to a commit first so a same-named Git tag cannot change its meaning.
+function protectedSubject(subject, secrets, branch = false) {
+  return (
+    secrets.some((v) => subject.includes(v)) ||
+    (!branch && /[A-Za-z0-9_-]{36}/.test(subject)) ||
+    /(?:github_pat_|gh[pousr]_|sk-[A-Za-z0-9_-]{8}|AKIA[0-9A-Z]{12}|bearer\s|-----BEGIN|(?:token|api[ _-]?key|password|secret|auth)\s*[:=]|[a-z][a-z0-9+.\-]*:\/\/|@)/i.test(
+      subject,
+    )
+  );
+}
+export async function commitSnapshot(env, requested = '', fetcher = fetch) {
+  const connection = client(env, fetcher);
+  const { repo, api } = connection;
+  const secrets = [
+    env.DAFTAR_GITHUB_TOKEN,
+    env.OPENAI_API_KEY,
+    env.ANTHROPIC_API_KEY,
+  ].filter(Boolean);
+  const valid = (b) =>
+    typeof b === 'string' &&
+    b.length <= 180 &&
+    b
+      .split('/')
+      .every(
+        (s) =>
+          /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(s) &&
+          !s.includes('..') &&
+          !s.endsWith('.') &&
+          !s.endsWith('.lock'),
+      );
+  check(requested === '' || valid(requested));
+  const meta = await metadata(connection, true);
+  check(meta.private);
+  const branch = requested || meta.base;
+  check(
+    valid(branch) &&
+      !protectedSubject(branch, secrets, true) &&
+      !secrets.some((k) => repo.includes(k)),
+  );
+  const head = await reference(api, branch);
+  const page = await api('/commits?sha=' + head + '&per_page=6');
+  check(Array.isArray(page) && page[0]?.sha === head);
+  const commits = page.slice(0, 6).map(({ sha, commit }) => {
+    check(isSha(sha) && typeof commit?.message === 'string');
+    const subject = commit.message
+      .split(/[\r\n\u2028\u2029]/, 1)[0]
+      .replace(/[\p{Cf}\p{Cc}]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const message = protectedSubject(subject, secrets)
+      ? '[redacted]'
+      : subject.slice(0, 112).replace(/[\uD800-\uDBFF]$/, '') ||
+        '[empty subject]';
+    return {
+      sha,
+      message,
+      url: 'https://github.com/' + repo + '/commit/' + sha,
+    };
+  });
+  return { repo, branch, commits };
 }

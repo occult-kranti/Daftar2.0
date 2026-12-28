@@ -2,13 +2,15 @@
 
 [Open Daftar](https://daftar.occultkranti.com/) · [Try it without signing in](https://daftar.occultkranti.com/guest) · [Account and deployment guide](play/director/PRODUCTION.md)
 
+[Engineer Atlas](https://daftar.occultkranti.com/?theme=atlas) adds an infinite blueprint canvas, shared floor notes and leaner task handoffs. See the [theme and project connections guide](play/atlas/README.md).
+
 Choose **Sign in with ChatGPT**, press **T** to open Donna, then select **Account** to configure your own providers and backups. Choose **Assign** for background work. Sign-in does not include model credits.
 
 Daftar is a walkable office for assigning, reviewing and exporting work. Select Donna in Operations, Daisy in Engineering, Arthur in Quality Assurance, Henry in Product Design, Inez in Research or Nora in Finance.
 
 Walk with WASD, arrows or a floor click. On a server-backed floor, press **T** to talk to Donna, **C** for companies or **R** for saved runs. Use **Assign** to send work to the [background queue](play/director/README.md).
 
-For a foreground session in your browser, open the employee panel. Press **N** or choose **Start a panel**. Donna runs a team of two to five specialists, or works solo. Each turn has a two-minute deadline. Review an editable file, save handoffs to individual whiteboards or publish a reviewed snapshot on a new branch.
+For a foreground session in your browser, open the employee panel. In Classic, press **N** or choose **Start a panel**. Donna runs a team of two to five specialists, or works solo. Each turn has a two-minute deadline. Review an editable file, save handoffs to individual whiteboards or publish a reviewed snapshot on a new branch.
 
 See [agent panel setup, workflow diagram and APIs](play/studio/README.md) and [Git export](play/studio/GIT.md). The first browser AI run downloads about 491 MB. Keep the tab open while work runs.
 

@@ -49,6 +49,10 @@ await writeFile(
   root + '/drizzle/0002_accounts.sql',
   await readFile('play/director/0002_accounts.sql'),
 );
+await writeFile(
+  root + '/drizzle/0003_connections.sql',
+  await readFile('play/director/0003_connections.sql'),
+);
 const endpoint = web
   ? "import {web} from './play/director/web.mjs'"
   : "import {route} from './play/studio/site-worker.mjs'";

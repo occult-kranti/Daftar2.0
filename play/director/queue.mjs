@@ -1,3 +1,4 @@
+import { boardNotes, reportedUsage } from './context.mjs';
 import { missionAccess, githubTransport } from './vault.mjs';
 import { roles, promptFor } from '../studio/prompts.mjs';
 import { review } from '../studio/quality.js';
@@ -320,12 +321,11 @@ export async function tick(env, generate, { id, git = publishRun } = {}) {
           reports = {};
         for (const h of history)
           (h.step >= base ? reports : previous)[h.employee] = h.text;
-        const board = spec.notes
-          ? (await readBoard(db, m.project, employee)).board?.items
-              .filter((x) => x.kind === 'note')
-              .map((x) => x.text)
-              .join('\n')
-          : '';
+        const notes = async (id) =>
+          boardNotes((await readBoard(db, m.project, id)).board);
+        const board = spec.notes ? await notes(employee) : '';
+        const sharedBoard =
+          spec.notes && employee !== 'donna' ? await notes('donna') : '';
         const prompt = promptFor({
           ...spec,
           employee,
@@ -335,6 +335,7 @@ export async function tick(env, generate, { id, git = publishRun } = {}) {
           previous,
           reports,
           board,
+          sharedBoard,
           goal: spec.goals?.[phase - 1],
         });
         const scoped =
@@ -367,7 +368,7 @@ export async function tick(env, generate, { id, git = publishRun } = {}) {
           result.text,
           provider,
           duration,
-          JSON.stringify(result.usage || null),
+          JSON.stringify(reportedUsage(result.usage) || null),
           m.id,
           lease,
         ),

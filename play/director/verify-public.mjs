@@ -45,54 +45,61 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
 });
 try {
-  for (const [n, path, width, height] of [
-    ['', '/', 1280, 800],
-    ['', '/guest', 1180, 820],
-    ['boss', '/', 1270, 820],
-    ['bob', '/', 390, 845],
-  ]) {
-    name = n;
-    const p = await browser.newPage({ viewport: { width, height } }),
-      failures = [];
-    p.setDefaultTimeout(11000);
-    p.on('pageerror', (e) => {
-      failures.push(e.message);
-      console.log(e.message.slice(0, 220));
+  if (process.env.ATLAS)
+    await (
+      await import('../atlas/verify.mjs')
+    ).verify(browser, origin, (n) => {
+      name = n;
     });
-    p.on('console', (m) => {
-      if (m.type() === 'error') console.log(m.text().slice(0, 180));
-    });
-    p.on('response', (r) => {
-      if (r.status() >= 400) console.log(r.status(), r.url().slice(0, 100));
-    });
-    await p.goto(origin + path);
-    const tag = n || path.slice(1) || 'welcome';
-    if (tag === 'welcome')
-      await p
-        .getByRole('link', { name: 'Sign in with ChatGPT' })
-        .first()
-        .waitFor();
-    else {
-      if (name) {
-        await p.getByRole('button', { name: 'Talk to Donna' }).click();
-        await p.getByRole('button', { name: 'Account', exact: true }).click();
+  else
+    for (const [n, path, width, height] of [
+      ['', '/', 1280, 800],
+      ['', '/guest', 1180, 820],
+      ['boss', '/', 1270, 820],
+      ['bob', '/', 390, 845],
+    ]) {
+      name = n;
+      const p = await browser.newPage({ viewport: { width, height } }),
+        failures = [];
+      p.setDefaultTimeout(11000);
+      p.on('pageerror', (e) => {
+        failures.push(e.message);
+        console.log(e.message.slice(0, 220));
+      });
+      p.on('console', (m) => {
+        if (m.type() === 'error') console.log(m.text().slice(0, 180));
+      });
+      p.on('response', (r) => {
+        if (r.status() >= 400) console.log(r.status(), r.url().slice(0, 100));
+      });
+      await p.goto(origin + path);
+      const tag = n || path.slice(1) || 'welcome';
+      if (tag === 'welcome')
         await p
-          .getByText(/Daily limit|Daily paid|daily calls/i)
+          .getByRole('link', { name: 'Sign in with ChatGPT' })
           .first()
           .waitFor();
-      } else await p.getByText('Start a panel').first().waitFor();
+      else {
+        if (name) {
+          await p.getByRole('button', { name: 'Talk to Donna' }).click();
+          await p.getByRole('button', { name: 'Account', exact: true }).click();
+          await p
+            .getByText(/Daily limit|Daily paid|daily calls/i)
+            .first()
+            .waitFor();
+        } else await p.getByText('Start a panel').first().waitFor();
+      }
+      await p.waitForTimeout(500);
+      const overflow = await p.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert.equal(overflow, 0);
+      console.log(tag, 'errors', failures.length, 'overflow', overflow);
+      if (process.env.SHOTS)
+        await p.screenshot({ path: process.env.SHOTS + '/' + tag + '.jpg' });
+      assert.equal(failures.length, 0);
+      await p.close();
     }
-    await p.waitForTimeout(500);
-    const overflow = await p.evaluate(
-      () => document.documentElement.scrollWidth - innerWidth,
-    );
-    assert.equal(overflow, 0);
-    console.log(tag, 'errors', failures.length, 'overflow', overflow);
-    if (process.env.SHOTS)
-      await p.screenshot({ path: process.env.SHOTS + '/' + tag + '.jpg' });
-    assert.equal(failures.length, 0);
-    await p.close();
-  }
 } finally {
   await browser.close();
   server.close();

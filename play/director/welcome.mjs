@@ -1,6 +1,6 @@
 // Title art rendered from the office room and staff sprites, with rooftop and city scenery.
 // Kept inline so the public entry doesn't need game code, fonts or an authenticated asset request.
-export function welcome() {
+export function welcome(atlas = false) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -53,7 +53,7 @@ footer a:focus-visible {outline-color:#ffdb88}
  figure {width:min(100%,540px);max-width:none}
  .city {object-fit:cover;object-position:64% center}
  main:before {background:linear-gradient(transparent,#fff1c8ae 22%,#fff1c891 44%,transparent 67%)}
- footer {font-size:13px;gap:12px}
+ footer {font-size:13px;gap:12px;flex-wrap:wrap} footer p{flex-basis:100%}
 }
 @media(max-width:460px) {
  .title {padding:32px 0 16px}
@@ -72,8 +72,8 @@ footer a:focus-visible {outline-color:#ffdb88}
 <h1 id="wordmark"><img src="${logo}" alt="Daftar"></h1>
 <p class="intro">Walk around your office, assign work to your team, and come back to saved results.</p>
 <nav aria-label="Enter Daftar">
-<a href="/signin-with-chatgpt?returnTo=%2F" target="_top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="#ffd472"><path d="M8 2h8v2h2v8h-2v2H8v-2H6V4h2zM5 15h14v2h2v5H3v-5h2z"/></svg>Sign in with ChatGPT</a>
-<a href="/guest"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h3v2h4v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg>Try the office</a>
+<a href="/signin-with-chatgpt?returnTo=${atlas ? '%2F%3Ftheme%3Datlas' : '%2F'}" target="_top"><svg aria-hidden="true" viewBox="0 0 24 24" fill="#ffd472"><path d="M8 2h8v2h2v8h-2v2H8v-2H6V4h2zM5 15h14v2h2v5H3v-5h2z"/></svg>Sign in with ChatGPT</a>
+<a href="/guest${atlas ? '?theme=atlas' : ''}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h3v2h4v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg>${atlas ? 'Try Engineer Atlas' : 'Try the office'}</a>
 </nav>
 </section>
 <figure>
@@ -84,6 +84,7 @@ footer a:focus-visible {outline-color:#ffdb88}
 </main>
 <footer>
 <p>Sign in to set up your project and use voice where supported. Add your own API keys for optional paid AI. Guests use only browser-based Qwen.</p>
+<a href="/guest?theme=atlas" style="white-space:nowrap;color:#a1ecff">Engineer Atlas ↗</a>
 <a href="/privacy">Privacy</a>
 </footer>
 </body>

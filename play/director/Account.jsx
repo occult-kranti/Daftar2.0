@@ -1,3 +1,4 @@
+import { Connections } from "./Connections.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Archive,
@@ -328,20 +329,29 @@ export function Account(props) {
       <div className="dd-choices" role="group" aria-label="Account sections">
         <button
           disabled={busy}
-          aria-pressed={!backup}
+          aria-pressed={backup === false}
           onClick={() => select(false)}
         >
           Connections
         </button>
         <button
           disabled={busy}
-          aria-pressed={backup}
+          aria-pressed={backup === "env"}
+          onClick={() => select("env")}
+        >
+          Project env
+        </button>
+        <button
+          disabled={busy}
+          aria-pressed={backup === true}
           onClick={() => select(true)}
         >
           Backups
         </button>
       </div>
-      {backup ? (
+      {backup === "env" ? (
+        <Connections {...props} />
+      ) : backup ? (
         <Backups {...props} />
       ) : (
         <>

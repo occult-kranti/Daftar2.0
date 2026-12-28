@@ -3,7 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 
-const migration = ['0001_director', '0002_accounts']
+const migration = ['0001_director', '0002_accounts', '0003_connections']
   .map((name) =>
     readFileSync(new URL('./' + name + '.sql', import.meta.url), 'utf8'),
   )
