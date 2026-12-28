@@ -1,5 +1,5 @@
 import { remoteProviders } from './paid.mjs';
-import { profile } from './memory.mjs';
+
 import { writeLocal } from './planner-cpu.mjs';
 export function messages(job) {
   const summary = job.family === 'summary';
@@ -9,16 +9,23 @@ export function messages(job) {
   const feedback = job.feedback ? '\nRevision requested: ' + job.feedback : '';
   let context = '';
   if (job.provider === 'local') {
-    if (!summary && job.employee)
-      context += '\nEditorial guidance: ' + profile(job.employee).guidance;
     const handoff = job.handoffs?.findLast(
       (h) => h.field === 'employee' && h.to === job.employee,
     );
-    if (handoff) context += '\nAssignment note: ' + handoff.note;
+    if (handoff) context += 'Private context (omit from answer): ' + handoff.note + '\n';
     const previous = job.versions?.at(-1)?.artifact.text;
     if (previous)
       context +=
         '\nPrevious draft excerpt for revision: ' + previous.slice(0, 1000);
+  }
+  if (job.provider === 'local' && !summary) {
+    const instruction = job.feedback
+      ? 'Rewrite the document. Apply this change: ' + job.feedback
+      : 'Return only the requested document.';
+    return {
+      system,
+      user: context + '\nTask: ' + job.prompt + '\n' + instruction,
+    };
   }
   return {
     system,

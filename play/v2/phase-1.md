@@ -1,3 +1,5 @@
+## 1. Department directory and signs
+Defined the office directory and room labels for the first build.
 ## 2. Directory review
 1. Marketing names distract from duties
 2. No role-specific action
