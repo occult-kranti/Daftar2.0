@@ -45,3 +45,13 @@ test('distinct requested topics and repeat detection', () => {
     /Repeated/,
   );
 });
+test('different labels do not conceal repeated content', () => {
+  assert.match(
+    review(
+      '- One: This line repeats.\n- Two: This line repeats.',
+      'two bullets',
+      'md',
+    ).join(' '),
+    /Repeated/,
+  );
+});

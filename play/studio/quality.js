@@ -29,6 +29,7 @@ export function review(text, brief, format) {
     .map((line) =>
       line
         .replace(/^\s*(?:[-*+•]|\d+[.)])\s+/, '')
+        .replace(/^[^:]{1,40}:\s+(?=.{12})/, '')
         .trim()
         .toLowerCase(),
     );
